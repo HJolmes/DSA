@@ -113,7 +113,7 @@ export function ausHeldenblatt(buf: ArrayBuffer | Uint8Array): ImportErgebnis {
     if (!n) continue
     const m = /^(.*?)\s*\((-?\d+)\)\s*$/.exec(txt(kw, 3, r))
     const wm = txt(kw, 19, r).split('/').map(x => num(x))
-    waffen.push({ name: n, talent: (m ? m[1] : txt(kw, 3, r)).trim(), tp: txt(kw, 8, r), dk: txt(kw, 7, r), at: null, pa: null, wmAt: wm[0] ?? 0, wmPa: wm[1] ?? wm[0] ?? 0, ini: num(kw.get(key(18, r))), bf: txt(kw, 23, r) })
+    waffen.push({ name: n, talent: (m ? m[1] : txt(kw, 3, r)).trim(), tp: txt(kw, 8, r), dk: txt(kw, 7, r), at: null, pa: null, wmAt: wm[0] ?? 0, wmPa: wm[1] ?? wm[0] ?? 0, ini: num(kw.get(key(18, r))), bf: txt(kw, 23, r), tpkk: txt(kw, 11, r) })
   }
   // Rüstung (aktive Zeile mit X in Spalte E)
   let ruestung = { name: '–', rs: 0, be: 0, gewoehnung: 0 }

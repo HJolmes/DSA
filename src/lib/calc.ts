@@ -50,7 +50,7 @@ export function beAbzug(expr: string | null | undefined, be: number): number {
 
 /** Kosten für die Steigerung auf `ziel` (pro Schritt) laut Steigerungstabelle. */
 export function schrittKosten(col: SktCol, ziel: number): number {
-  const row = SKT_TABELLE[String(Math.max(1, Math.min(ziel, 31)))]
+  const row = SKT_TABELLE[String(Math.max(0, Math.min(ziel, 31)))]
   return row[SKT_COLS.indexOf(col)]
 }
 export function steigerKosten(col: SktCol, von: number, bis: number): number {
@@ -58,10 +58,10 @@ export function steigerKosten(col: SktCol, von: number, bis: number): number {
   for (let w = von + 1; w <= bis; w++) k += schrittKosten(col, w)
   return k
 }
-/** Maximaler Talentwert: höchste Eigenschaft der Probe + 2 (DSA 4.1). */
+/** Maximaler Talent-/Zauberwert: höchste Eigenschaft der Probe + 3 (DSA 4.1; mit Begabung + 5, hier nicht berücksichtigt). */
 export function maxWert(h: Held, probe: string[]): number {
   const vals = probe.filter((p): p is Attr => p in h.eigenschaften).map(p => attr(h, p))
-  return vals.length ? Math.max(...vals) + 2 : 99
+  return vals.length ? Math.max(...vals) + 3 : 99
 }
 
 export interface ProbeErgebnis {
@@ -89,3 +89,10 @@ export function probe(eigenschaften: number[], taw: number, erschwernis = 0, wue
   const tapStern = erfolg ? Math.max(1, Math.min(tap, Math.max(taw, 1))) : 0
   return { wuerfe: w, werte, effTaw: eff, verbraucht, tap, tapStern, erfolg, kritisch }
 }
+
+/** Eigenschaften: Startwert nach Generierung (inkl. Rasse/Kultur/Profession) = Gen. + Mod; Maximum = 1,5 × Startwert, aufgerundet. */
+export function eigenschaftMax(e: { gen: number; mod: number }): number {
+  return Math.ceil(1.5 * (e.gen + e.mod))
+}
+/** Eigenschaften werden immer in Spalte H gesteigert (Zeile = neuer Wert). */
+export const EIGENSCHAFT_SKT: SktCol = 'H'

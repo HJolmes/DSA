@@ -5,15 +5,21 @@ import { ProbeBox } from './Talente'
 import { ATTRS, type Attr, type Zauber as Z } from '../lib/types'
 import { SKT_COLS } from '../lib/skt'
 import { patch, type P } from './props'
+import { gleicherZauber } from '../lib/regeln'
+import { lerneZauber, spalteLinks, zuruecknehmen } from '../lib/steigern'
+import SchadenBox, { type SchadenQuelle } from './SchadenBox'
 
-export default function Zauber({ s, setS, edit }: P) {
+export default function Zauber({ s, setS, edit, regeln }: P) {
   const h = s.held
   const [erg, setErg] = useState<{ t: string; r: ProbeErgebnis } | null>(null)
   const [mr, setMr] = useState(0)
+  const [schaden, setSchaden] = useState<SchadenQuelle | null>(null)
+  const [suche, setSuche] = useState(''), [haus, setHaus] = useState(false), [mk, setMk] = useState(false)
   const [neu, setNeu] = useState<{ name: string; p: Attr[]; skt: Z['skt']; zfw: number }>({ name: '', p: ['KL', 'IN', 'FF'], skt: 'C', zfw: 0 })
   return (
     <>
       {erg && <ProbeBox r={erg.r} titel={erg.t} />}
+      {schaden && <SchadenBox key={schaden.titel} q={schaden} onClose={() => setSchaden(null)} />}
       <div className="card"><h2>Zauber</h2>
         <div className="row mut"><span>AP frei: <b>{s.apFrei}</b></span>
           <label>Zusatz (z. B. +MR bzw. Erschwernis) <input type="number" value={mr} onChange={e => setMr(Number(e.target.value))} /></label></div>
@@ -27,12 +33,39 @@ export default function Zauber({ s, setS, edit }: P) {
                 <td className="mut">{z.merkmal}</td><td className="mut">{z.kosten}</td><td className="mut">{z.dauer}</td>
                 <td>{z.skt}</td><td className="n big">{edit ? <input type="number" value={z.zfw} onChange={e => patch(setS, { zauber: h.zauber.map(y => y.name === z.name ? { ...y, zfw: Number(e.target.value) } : y) })} /> : z.zfw}</td><td className="n mut">{max}</td><td className="n">{kost}</td>
                 <td>{edit && <button onClick={() => patch(setS, { zauber: h.zauber.filter(y => y.name !== z.name) })}>×</button>}<button disabled={z.zfw >= max || kost > s.apFrei} onClick={() => setS(x => steigere(x, 'zauber', z.name, z.skt) ?? x)}>+1</button>{' '}
+                  {/Scha/i.test(z.merkmal) && <button title="Schaden würfeln" onClick={() => {
+                    const e = regeln?.zauber.find(x => gleicherZauber(z.name, x))
+                    const wirk = e?.wirkung ?? ''
+                    const ignifax = /^ignifaxius/i.test(z.name)
+                    const text = `${e?.kosten ?? z.kosten ?? ''} ${wirk}`
+                    const treffer = /(\d*W\d*\s*(?:[+-]\s*(?:\d+|ZfP\*?))?)\s*(?:SP|TP|Schaden)/i.exec(wirk) ?? /Schaden:\s*([^.]*)/i.exec(wirk)
+                    setSchaden({
+                      titel: z.name, formel: ignifax ? '1W6' : (treffer?.[1] ?? '1W6'), zfw: z.zfw, maxWuerfel: ignifax ? z.zfw : undefined,
+                      ignoriertRs: /durchdring|ignoriert.*(RS|Rüstung)|ohne.*Rüstung/i.test(wirk), text: wirk || text,
+                      hinweis: ignifax ? 'Ignifaxius: Würfelanzahl vorher ansagen (max. ZfW), RS mindert die TP, je 10 TP verliert die Rüstung 1 RS. Kosten = erwürfelte TP in AsP.' : 'Formel aus dem Regeltext vorbelegt: bitte mit dem Buch abgleichen. ZfP* = Punkte aus deiner Zauberprobe.',
+                    })
+                  }}>⚔</button>}{' '}
                   <button onClick={() => setErg({ t: z.name, r: wuerfle(z.probe.map(a => h.eigenschaften[a as keyof typeof h.eigenschaften]?.aktuell ?? 10), z.zfw, mr) })}>🎲</button></td>
               </tr>)
           })}
         </tbody></table>
         <p className="mut">Hauszauber und Steigerungsspalten aus dem Bogen. Proben mit Eigenschaft „Eign“ bzw. +MR: bitte Zusatzfeld nutzen.</p>
       </div>
+      {regeln && <div className="card"><h2>Zauber lernen (aus Regeldaten)</h2>
+        <div className="row"><input placeholder="Zauber suchen …" value={suche} onChange={e => setSuche(e.target.value)} />
+          <label><input type="checkbox" checked={haus} onChange={e => setHaus(e.target.checked)} /> Hauszauber (−1 Spalte)</label>
+          <label><input type="checkbox" checked={mk} onChange={e => setMk(e.target.checked)} /> Merkmalskenntnis (−1 Spalte)</label>
+          <span className="mut">AP frei: {s.apFrei}</span>
+          <button disabled={!s.log.length} onClick={() => setS(zuruecknehmen)}>↶ Letzte Aktion zurück</button></div>
+        {suche.trim().length >= 2 && <table><thead><tr><th>Zauber</th><th>Probe</th><th>Kompl.</th><th>Spalte</th><th className="n">Aktivierung</th><th /></tr></thead><tbody>
+          {regeln.zauber.filter(x => x.name.toLowerCase().includes(suche.trim().toLowerCase())).slice(0, 12).map(x => {
+            const col = spalteLinks(x.komplexitaet as never, (haus ? 1 : 0) + (mk ? 1 : 0)), kost = schrittKosten(col, 0)
+            const hat = h.zauber.some(y => gleicherZauber(y.name, x))
+            return <tr key={x.name}><td>{x.name}</td><td className="mut">{x.probe.join('/')}</td><td>{x.komplexitaet}</td><td>{col}</td><td className="n">{kost}</td>
+              <td><button disabled={hat || kost > s.apFrei || x.probe.length !== 3} onClick={() => setS(st => lerneZauber(st, x, col, haus) ?? st)}>{hat ? 'gelernt' : 'Lernen'}</button></td></tr>
+          })}
+        </tbody></table>}
+        <p className="mut">Probe und Komplexität stammen aus den Regeldaten. Sonstige Verbilligungen (z. B. Lehrmeister, Spezielle Erfahrung) bitte selbst berücksichtigen: im Bearbeiten-Modus lässt sich die Spalte ändern.</p></div>}
       {edit && <div className="card"><h2>Zauber hinzufügen</h2>
         <div className="row">
           <input placeholder="Name" value={neu.name} onChange={e => setNeu({ ...neu, name: e.target.value })} />
