@@ -36,7 +36,7 @@ export interface Held {
   abgeleitet: Record<string, { bogen: number; mod: number } | number>
 }
 export interface Status { lep: number; aup: number; asp: number; wunden: number }
-export type Art = 'talent' | 'zauber' | 'kampf'
+export type Art = 'talent' | 'zauber' | 'kampf' | 'eigenschaft'
 export interface LogEntry { t: string; text: string; ap: number; art?: Art; name?: string }
 export interface Spielstand {
   version: 1

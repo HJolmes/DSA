@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { probe, beAbzug, steigerKosten, schrittKosten } from './calc'
+import { probe, beAbzug, steigerKosten, schrittKosten, eigenschaftMax, maxWert } from './calc'
 describe('Steigerung (gegen Excel-Werte geprüft)', () => {
   it('Körperbeherrschung (D) auf 5 = 22 AP', () => expect(schrittKosten('D', 5)).toBe(22))
   it('Sinnenschärfe (D) 5→8 = 27+33+39', () => expect(steigerKosten('D', 5, 8)).toBe(99))
@@ -30,5 +30,17 @@ describe('Probe', () => {
   it('Doppel-1 / Doppel-20', () => {
     expect(probe([5, 5, 5], 0, 0, [1, 1, 20]).erfolg).toBe(true)
     expect(probe([20, 20, 20], 10, 0, [20, 20, 3]).erfolg).toBe(false)
+  })
+})
+
+describe('Maximalwerte', () => {
+  it('Eigenschaft: 1,5 × Startwert aufgerundet', () => {
+    expect(eigenschaftMax({ gen: 13, mod: 1 })).toBe(21)
+    expect(eigenschaftMax({ gen: 11, mod: 0 })).toBe(17)
+  })
+  it('Eigenschaft steigern kostet Spalte H', () => expect(schrittKosten('H', 15)).toBe(410))
+  it('Talent/Zauber: höchste Eigenschaft + 3', () => {
+    const h = { eigenschaften: { KL: { aktuell: 15 }, IN: { aktuell: 13 }, FF: { aktuell: 12 } } } as never
+    expect(maxWert(h, ['KL', 'IN', 'FF'])).toBe(18)
   })
 })

@@ -31,7 +31,7 @@ HELDENBLATT=/pfad/zum/Heldenblatt.xlsx npm test
 ## Funktionen
 
 - **Bogen**: Person, Eigenschaften, LeP/AuP/AsP/Wunden-Tracker, abgeleitete Werte, Vor-/Nachteile, SF, Sprachen, Besitz
-- **Talente / Zauber / Kampf**: Steigern mit AP-Kosten laut Steigerungstabelle (Spalten A+ bis H), Maximalwert = höchste Eigenschaft der Probe + 2, Undo der letzten Steigerung
+- **Talente / Zauber / Kampf**: Steigern mit AP-Kosten laut Steigerungstabelle (Spalten A+ bis H), Maximalwert = höchste Eigenschaft der Probe + 3 (Begabung +5 nicht abgebildet), Undo der letzten Steigerung
 - **Kampf**: eff. BE (Rüstung − Rüstungsgewöhnung), INI, AT/PA je Waffe, AT/PA-Verteilung je Kampftalent
 - **Bearbeiten-Modus**: Eigenschaften, Modifikatoren, TaW/ZfW, Talente/Zauber/Waffen/SF hinzufügen und entfernen (ohne AP-Kosten)
 - **Würfler**: 3W20-Proben (TaP*, Doppel-/Dreifach-1/20, negative eff. TaW senkt Eigenschaften), Talent- und Zauberproben per 🎲

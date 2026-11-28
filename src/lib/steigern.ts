@@ -1,15 +1,21 @@
 import type { Art, Spielstand, SktCol } from './types'
 import { schrittKosten } from './calc'
+import type { Attr } from './types'
 
-function liste(s: Spielstand, art: Art) {
+function liste(s: Spielstand, art: Exclude<Art, 'eigenschaft'>) {
   return art === 'talent' ? s.held.talente : art === 'zauber' ? s.held.zauber : s.held.kampftalente
 }
 export function wert(s: Spielstand, art: Art, name: string): number {
+  if (art === 'eigenschaft') return s.held.eigenschaften[name as Attr].aktuell
   const x = liste(s, art).find(t => t.name === name) as { taw?: number; zfw?: number } | undefined
   return x ? (art === 'zauber' ? x.zfw! : x.taw!) : 0
 }
 function setze(s: Spielstand, art: Art, name: string, delta: number): Spielstand {
   const h = s.held
+  if (art === 'eigenschaft') {
+    const e = h.eigenschaften[name as Attr]
+    return { ...s, held: { ...h, eigenschaften: { ...h.eigenschaften, [name]: { ...e, aktuell: e.aktuell + delta, zukauf: e.zukauf + delta } } } }
+  }
   const m = <T extends { name: string }>(arr: T[], f: (t: T) => T) => arr.map(t => (t.name === name ? f(t) : t))
   if (art === 'talent') return { ...s, held: { ...h, talente: m(h.talente, t => ({ ...t, taw: t.taw + delta })) } }
   if (art === 'zauber') return { ...s, held: { ...h, zauber: m(h.zauber, t => ({ ...t, zfw: t.zfw + delta })) } }

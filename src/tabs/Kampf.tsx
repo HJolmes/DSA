@@ -1,4 +1,5 @@
 import { abgeleitet, beAbzug, maxWert, schrittKosten } from '../lib/calc'
+import { STANDARD_KAMPFTALENTE } from '../lib/standard'
 import { steigere } from '../lib/steigern'
 import { useState } from 'react'
 import { patch, type P } from './props'
@@ -46,7 +47,7 @@ export default function Kampf({ s, setS, edit }: P) {
             return <tr key={k.name}><td>{k.name}</td><td>{k.skt}</td><td className="mut">{k.be}</td><td className="n big">{edit ? <input type="number" value={k.taw} onChange={e => patch(setS, { kampftalente: h.kampftalente.map(y => y.name === k.name ? { ...y, taw: Number(e.target.value) } : y) })} /> : k.taw}</td>
               <td className="n"><input type="number" value={at} min={0} max={k.taw} onChange={e => setAt(k.name, Math.min(k.taw, Math.max(0, Number(e.target.value))))} /></td>
               <td className="n">{k.taw - at}</td><td className="n">{kost}</td>
-              <td><button disabled={kost > s.apFrei || k.taw >= maxWert(h, ['MU', 'GE', 'KK'])} onClick={() => setS(x => steigere(x, 'kampf', k.name, k.skt) ?? x)}>+1</button></td></tr>
+              <td><button disabled={kost > s.apFrei || k.taw >= maxWert(h, STANDARD_KAMPFTALENTE.find(x => x.name === k.name)?.art === 'Fernkampf' ? ['GE', 'FF', 'KK'] : ['GE', 'KK'])} onClick={() => setS(x => steigere(x, 'kampf', k.name, k.skt) ?? x)}>+1</button></td></tr>
           })}
         </tbody></table>
         <p className="mut">AT-Verteilung für Stäbe ist aus deinem Bogen (AT 11 / PA 10) abgeleitet, die anderen Talente sind auf 0 gesetzt: bitte anpassen.</p></div>

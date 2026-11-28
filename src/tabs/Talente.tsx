@@ -56,7 +56,7 @@ export default function Talente({ s, setS, edit }: P) {
           <option value="">Standardtalent wählen …</option>
           {STANDARD_TALENTE.filter(v => !h.talente.some(t => t.name === v.name)).map(v => <option key={v.name} value={v.name}>{v.group}: {v.name}</option>)}
         </select></div>}
-      <p className="mut">Attribute: {ATTRS.join(', ')}. Max-Wert = höchste Eigenschaft der Probe + 2.</p>
+      <p className="mut">Attribute: {ATTRS.join(', ')}. Max-Wert = höchste Eigenschaft der Probe + 3 (Begabung: +5, noch nicht abgebildet).</p>
     </>
   )
 }

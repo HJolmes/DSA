@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ATTRS, ATTR_NAMES, type Held } from '../lib/types'
-import { abgeleitet } from '../lib/calc'
+import { abgeleitet, eigenschaftMax, schrittKosten, EIGENSCHAFT_SKT } from '../lib/calc'
+import { steigere, zuruecknehmen } from '../lib/steigern'
 import { patch, type P } from './props'
 
 const PERSON: [keyof Held, string][] = [['rasse', 'Rasse'], ['kultur', 'Kultur'], ['profession', 'Profession'], ['geschlecht', 'Geschlecht'],
@@ -31,12 +32,15 @@ export default function Bogen({ s, setS, edit }: P) {
           <tr><td className="mut">Sozialstatus</td><td>{edit ? <input type="number" value={h.sozialstatus} onChange={e => patch(setS, { sozialstatus: Number(e.target.value) })} /> : h.sozialstatus}</td></tr>
         </tbody></table></div>
       <div className="card"><h2>Eigenschaften</h2>
-        <table><thead><tr><th>Eigenschaft</th><th className="n">Wert</th><th className="n">Gen.</th><th className="n">Mod</th></tr></thead><tbody>
-          {ATTRS.map(k => { const e = h.eigenschaften[k]; return (
+        <table><thead><tr><th>Eigenschaft</th><th className="n">Wert</th><th className="n">Gen.</th><th className="n">Mod</th><th className="n">Max</th><th className="n">AP</th><th /></tr></thead><tbody>
+          {ATTRS.map(k => { const e = h.eigenschaften[k]; const max = eigenschaftMax(e), kost = schrittKosten(EIGENSCHAFT_SKT, e.aktuell + 1); return (
             <tr key={k}><td>{ATTR_NAMES[k]} ({k})</td>
               <td className="n big">{edit ? <input type="number" value={e.aktuell} onChange={ev => setAttr(k, Number(ev.target.value))} /> : e.aktuell}</td>
-              <td className="n mut">{e.gen}</td><td className="n mut">{e.mod >= 0 ? '+' : ''}{e.mod}</td></tr>) })}
-        </tbody></table></div>
+              <td className="n mut">{e.gen}</td><td className="n mut">{e.mod >= 0 ? '+' : ''}{e.mod}</td>
+              <td className="n mut">{max}</td><td className="n">{kost}</td>
+              <td><button disabled={e.aktuell >= max || kost > s.apFrei} onClick={() => setS(x => steigere(x, 'eigenschaft', k, EIGENSCHAFT_SKT) ?? x)}>+1</button></td></tr>) })}
+        </tbody></table>
+        <p className="mut">AP frei: {s.apFrei}. Spalte H, Maximum 1,5 × Startwert (aufgerundet). <button disabled={!s.log.length} onClick={() => setS(zuruecknehmen)}>↶ Letzte Steigerung zurück</button></p></div>
       <div className="card"><h2>Zustand</h2>
         <table><tbody>
           {bar('Lebensenergie', 'lep', a.LeP)}{bar('Ausdauer', 'aup', a.AuP)}{a.AsP > 0 && bar('Astralenergie', 'asp', a.AsP)}
