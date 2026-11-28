@@ -7,7 +7,7 @@ const num = (v: string | undefined, d = 0) => {
   return Number.isFinite(n) ? Math.trunc(n) : d
 }
 const isSkt = (v?: string): v is SktCol => !!v && (SKT_COLS as string[]).includes(v)
-const letters = (v?: string) => (v ?? '').replace(/\s/g, '').split('•').filter(Boolean)
+const letters = (v?: string) => (v ?? '').replace(/\s/g, '').replace(/\+MR/gi, '').split('•').filter(Boolean)
 const txt = (c: Cells, col: number, row: number) => (c.get(key(col, row)) ?? '').trim()
 const kl = (s: string) => s.trim().toLowerCase()
 

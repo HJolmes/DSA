@@ -3,7 +3,7 @@ import { formelText, nachRuestung, parseFormel, wuerfeln, zfpAnteil, type Formel
 
 export interface SchadenQuelle {
   titel: string; formel: string; hinweis?: string; zfw?: number; kkBonus?: number; maxWuerfel?: number
-  ignoriertRs?: boolean; text?: string; art?: 'LeP' | 'AuP' | 'direkt'; quelle?: string
+  ignoriertRs?: boolean; zfpVorgabe?: number; text?: string; art?: 'LeP' | 'AuP' | 'direkt'; quelle?: string
 }
 
 /** Würfelt Schaden, zieht RS ab und zeigt Wunden. Formel ist editierbar; Regeltext steht zur Gegenprobe da. */
@@ -11,7 +11,7 @@ export default function SchadenBox({ q, onClose }: { q: SchadenQuelle; onClose: 
   const f0 = parseFormel(q.formel)
   const art = q.art ?? 'LeP'
   const [formel, setFormel] = useState(f0 ? formelText(f0) : q.formel)
-  const [zfp, setZfp] = useState(q.zfw ? Math.max(1, Math.ceil(q.zfw / 2)) : 0)
+  const [zfp, setZfp] = useState(q.zfpVorgabe ?? (q.zfw ? Math.max(1, Math.ceil(q.zfw / 2)) : 0))
   const [wz, setWz] = useState(q.maxWuerfel ?? 0)
   const [rs, setRs] = useState(0), [ko, setKo] = useState(10), [ign, setIgn] = useState(!!q.ignoriertRs)
   const [erg, setErg] = useState<{ w: number[]; f: Formel; tp: number } | null>(null)
@@ -30,7 +30,7 @@ export default function SchadenBox({ q, onClose }: { q: SchadenQuelle; onClose: 
       <div className="row">
         <label>Formel <input style={{ width: 130 }} value={formel} onChange={e => setFormel(e.target.value)} /></label>
         {q.maxWuerfel !== undefined && <label>Würfel (max. {q.maxWuerfel}) <input type="number" value={wz} onChange={e => setWz(Number(e.target.value))} /></label>}
-        {!!f?.zfp && <label>ZfP* <input type="number" value={zfp} onChange={e => setZfp(Number(e.target.value))} /></label>}
+        {!!f?.zfp && <label>ZfP* <input type="number" value={zfp} onChange={e => setZfp(Number(e.target.value))} />{q.zfpVorgabe !== undefined && <small className="mut"> (aus deiner Probe)</small>}</label>}
         {q.kkBonus !== undefined && <span className="mut">TP/KK-Bonus {q.kkBonus >= 0 ? '+' : ''}{q.kkBonus}</span>}
         {art === 'LeP' && <><label>Ziel RS <input type="number" value={rs} onChange={e => setRs(Number(e.target.value))} /></label>
           <label>Ziel KO <input type="number" value={ko} onChange={e => setKo(Number(e.target.value))} /></label>

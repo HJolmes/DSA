@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { probe, beAbzug, steigerKosten, schrittKosten, eigenschaftMax, maxWert } from './calc'
+import { probe, beAbzug, steigerKosten, schrittKosten, eigenschaftMax, maxWert, normProbe } from './calc'
 describe('Steigerung (gegen Excel-Werte geprüft)', () => {
   it('Körperbeherrschung (D) auf 5 = 22 AP', () => expect(schrittKosten('D', 5)).toBe(22))
   it('Sinnenschärfe (D) 5→8 = 27+33+39', () => expect(steigerKosten('D', 5, 8)).toBe(99))
@@ -46,4 +46,8 @@ describe('Maximalwerte', () => {
     const h = { eigenschaften: { KL: { aktuell: 15 }, IN: { aktuell: 13 }, FF: { aktuell: 12 } } } as never
     expect(maxWert(h, ['KL', 'IN', 'FF'])).toBe(18)
   })
+})
+
+describe('Probe-Einträge', () => {
+  it('Zusätze werden entfernt', () => { expect(normProbe('GE+MR')).toBe('GE'); expect(normProbe(' kl ')).toBe('KL'); expect(normProbe('EIGN')).toBe('EIGN') })
 })
