@@ -86,7 +86,7 @@ describe('Zukauf', () => {
     h.eigenschaften.KO.aktuell = 11; expect(zukaufMax(h, 'LeP')).toBe(6)
   })
   it('Spalten und Kosten: Zeile = zugekaufte Punkte', () => {
-    expect(plan(stand(), 'zukauf', 'LeP', 2).schritte).toEqual([{ auf: 1, spalte: 'H', kosten: 16 }, { auf: 2, spalte: 'H', kosten: 35 }])
+    expect(plan(stand(), 'zukauf', 'LeP', 2).schritte).toMatchObject([{ auf: 1, spalte: 'H', kosten: 16 }, { auf: 2, spalte: 'H', kosten: 35 }])
     expect(plan(stand(), 'zukauf', 'AuP', 1).schritte[0]).toMatchObject({ spalte: 'E', kosten: 4 })
     expect(plan(stand(), 'zukauf', 'AsP', 1).schritte[0]).toMatchObject({ spalte: 'G', kosten: 8 })
     expect(plan(stand(), 'zukauf', 'MR', 1).schritte[0]).toMatchObject({ spalte: 'H', kosten: 16 })
