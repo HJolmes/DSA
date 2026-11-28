@@ -1,4 +1,5 @@
-import type { Attr, Held, SktCol, Spielstand } from './types'
+import type { Attr, Held, SktCol } from './types'
+import { SKT_COLS, SKT_TABELLE } from './skt'
 
 const rnd = (x: number) => Math.round(x + 1e-9)
 export const attr = (h: Held, a: Attr) => h.eigenschaften[a].aktuell
@@ -48,14 +49,13 @@ export function beAbzug(expr: string | null | undefined, be: number): number {
 }
 
 /** Kosten für die Steigerung auf `ziel` (pro Schritt) laut Steigerungstabelle. */
-export function schrittKosten(s: Pick<Spielstand, 'skt' | 'sktCols'>, col: SktCol, ziel: number): number {
-  const i = s.sktCols.indexOf(col)
-  const row = s.skt[String(Math.min(ziel, 31))] ?? s.skt['31']
-  return row[i]
+export function schrittKosten(col: SktCol, ziel: number): number {
+  const row = SKT_TABELLE[String(Math.max(1, Math.min(ziel, 31)))]
+  return row[SKT_COLS.indexOf(col)]
 }
-export function steigerKosten(s: Pick<Spielstand, 'skt' | 'sktCols'>, col: SktCol, von: number, bis: number): number {
+export function steigerKosten(col: SktCol, von: number, bis: number): number {
   let k = 0
-  for (let w = von + 1; w <= bis; w++) k += schrittKosten(s, col, w)
+  for (let w = von + 1; w <= bis; w++) k += schrittKosten(col, w)
   return k
 }
 /** Maximaler Talentwert: höchste Eigenschaft der Probe + 2 (DSA 4.1). */

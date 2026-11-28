@@ -1,19 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { probe, beAbzug, steigerKosten, schrittKosten } from './calc'
-import type { SktCol } from './types'
-
-const cols: SktCol[] = ['A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
-// Auszug der Steigerungstabelle (Zeilen = Zielwert), nur für Test
-const skt: Record<string, number[]> = {
-  '5': [4, 6, 11, 17, 22, 28, 41, 55, 110],
-  '6': [5, 7, 14, 21, 27, 34, 50, 70, 140],
-  '7': [6, 8, 17, 25, 33, 41, 60, 85, 165],
-  '8': [8, 10, 19, 29, 39, 48, 75, 95, 195],
-  '31': [48, 50, 100, 150, 200, 250, 375, 500, 1000],
-}
 describe('Steigerung (gegen Excel-Werte geprüft)', () => {
-  it('Körperbeherrschung (D) auf 5 = 22 AP', () => expect(schrittKosten({ skt, sktCols: cols }, 'D', 5)).toBe(22))
-  it('Sinnenschärfe (D) 5→8 = 27+33+39', () => expect(steigerKosten({ skt, sktCols: cols }, 'D', 5, 8)).toBe(99))
+  it('Körperbeherrschung (D) auf 5 = 22 AP', () => expect(schrittKosten('D', 5)).toBe(22))
+  it('Sinnenschärfe (D) 5→8 = 27+33+39', () => expect(steigerKosten('D', 5, 8)).toBe(99))
 })
 describe('eBE', () => {
   it('Ausdrücke', () => {

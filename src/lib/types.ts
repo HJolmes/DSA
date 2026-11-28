@@ -41,8 +41,6 @@ export interface LogEntry { t: string; text: string; ap: number; art?: Art; name
 export interface Spielstand {
   version: 1
   held: Held
-  skt: Record<string, number[]>
-  sktCols: SktCol[]
   apFrei: number
   apAusgegeben: number
   status: Status

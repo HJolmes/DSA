@@ -8,10 +8,10 @@ export function speichern(s: Spielstand) {
 }
 /** Akzeptiert Spielstand oder Roh-Export (nur held/skt/sktCols). */
 export function normalisieren(raw: any): Spielstand {
-  if (!raw?.held || !raw?.skt || !raw?.sktCols) throw new Error('Ungültige Datei: held/skt/sktCols fehlen')
+  if (!raw?.held?.eigenschaften || !raw?.held?.talente) throw new Error('Ungültige Datei: held/eigenschaften/talente fehlen')
   const lep = raw.status?.lep ?? raw.held.abgeleitet?.LeP?.bogen ?? 0
   return {
-    version: 1, held: raw.held, skt: raw.skt, sktCols: raw.sktCols,
+    version: 1, held: raw.held,
     apFrei: raw.apFrei ?? 0, apAusgegeben: raw.apAusgegeben ?? 0,
     status: raw.status ?? {
       lep, aup: raw.held.abgeleitet?.AuP?.bogen ?? 0, asp: raw.held.abgeleitet?.AsP?.bogen ?? 0, wunden: 0,
