@@ -95,7 +95,7 @@ export default function Steigern({ s, setS, regeln }: P) {
 
   return (
     <>
-      <div className="card"><h2>Steigern</h2>
+      <div className="card" data-tour="steigern"><h2>Steigern</h2>
         <div className="row">
           <span>AP frei: <b className="big">{s.apFrei}</b></span>
           <label>AP gutschreiben <input type="number" value={apAdd} onChange={e => setApAdd(Number(e.target.value))} /></label>

@@ -13,7 +13,7 @@ export default function Wuerfler({ s }: { s: Spielstand }) {
   const pick = (i: number, a: Attr) => setSel(x => x.map((y, j) => (j === i ? a : y)))
   return (
     <>
-      <div className="card"><h2>Freie Probe (3W20)</h2>
+      <div className="card" data-tour="wuerfler"><h2>Freie Probe (3W20)</h2>
         <div className="row">
           {sel.map((a, i) => <select key={i} value={a} onChange={e => pick(i, e.target.value as Attr)}>{ATTRS.map(k => <option key={k} value={k}>{k} {h.eigenschaften[k].aktuell} – {ATTR_NAMES[k]}</option>)}</select>)}
           <label>TaW/ZfW <input type="number" value={taw} onChange={e => setTaw(Number(e.target.value))} /></label>

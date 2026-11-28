@@ -39,7 +39,7 @@ export default function Talente({ s, setS, edit }: P) {
         <button disabled={!s.log.length} onClick={() => setS(zuruecknehmenLetzte)}>↶ Letzte Steigerung zurück</button>
       </div>
       {gruppen.map(g => (
-        <div className="card" key={g}><h2>{g}e Talente</h2>
+        <div className="card" key={g} data-tour={g === gruppen[0] ? 'talente' : undefined}><h2>{g}e Talente</h2>
           <table><thead><tr><th>Talent</th><th>Probe (Eigenschaftswerte)</th><th>eBE</th><th>SKT</th><th className="n">TaW</th><th className="n">Max</th><th className="n">Kosten</th><th /></tr></thead><tbody>
             {h.talente.filter(t => t.group === g).map(t => {
               const pl = plan(s, 'talent', t.name, t.taw + 1)

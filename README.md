@@ -18,6 +18,10 @@ Beim ersten Start gibt es drei Wege:
 
 Alle Daten bleiben im Browser (localStorage, automatisch). Zusätzlich zeigt die Leiste „Gesichert/Nicht gesichert“ gegenüber dem letzten Export. In Chrome/Edge am PC kann eine **Auto-Sicherung in Datei** verbunden werden (z. B. in einem OneDrive-Ordner): jede Änderung wird dann nach kurzer Pause dorthin geschrieben. Nach einem Neustart des Browsers muss die Datei einmal per Klick wieder verbunden werden. Heldendaten gehören nicht ins Repository (`private/` ist in `.gitignore`).
 
+## Tour
+
+Beim ersten Öffnen eines Heldenbogens und bei jedem neu angelegten leeren Helden startet eine geführte Tour (13 Schritte, bei einem neuen Helden 14 mit dem Bearbeiten-Modus). Sie lässt sich mit „Überspringen“ oder Esc jederzeit beenden oder mit „Weiter“ (auch Pfeiltaste rechts) bis „Fertig“ durchklicken. „Bei neuen Helden nicht mehr automatisch zeigen“ schaltet den Automatikstart ab; der Knopf „Tour“ in der Kopfleiste startet sie jederzeit neu.
+
 ## Mehrere Helden
 
 Im Kopf zeigt „Helden (n)“ die Verwaltung: öffnen, duplizieren (unabhängige Kopie, z. B. zum Ausprobieren von Steigerungen), exportieren, löschen und neue Helden hinzufügen (Excel-Heldenblatt, JSON-Export, leerer Held). Ab zwei Helden erscheint im Kopf eine Auswahl zum Wechseln. Jeder Held ist unabhängig gespeichert; Regeldaten und Korrekturen gelten für alle. Jeder Browser-Tab merkt sich seinen eigenen Helden, so lassen sich mehrere Helden gleichzeitig in mehreren Tabs benutzen. Öffnen zwei Tabs denselben Helden, gilt der zuletzt gespeicherte Stand; der andere Tab übernimmt ihn automatisch. Die Auto-Sicherung in eine Datei wird pro Held verbunden. Der frühere einzelne Held wird beim ersten Start automatisch übernommen.
