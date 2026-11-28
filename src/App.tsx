@@ -11,10 +11,11 @@ import Zauber from './tabs/Zauber'
 import Kampf from './tabs/Kampf'
 import Wuerfler from './tabs/Wuerfler'
 import Regeln from './tabs/Regeln'
+import Steigern from './tabs/Steigern'
 import { ladeRegeldaten, neuesteVersion, regelnLaden, regelnSpeichern, korrekturenLaden, korrekturenSpeichern, type Regeldaten } from './lib/regeln'
 import { istKorrekturen, zusammenfuehren, type Korrekturen } from './lib/korrekturen'
 
-const TABS = ['Bogen', 'Talente', 'Zauber', 'Kampf', 'Würfler', 'Regeln'] as const
+const TABS = ['Bogen', 'Talente', 'Zauber', 'Kampf', 'Steigern', 'Würfler', 'Regeln'] as const
 type Tab = (typeof TABS)[number]
 
 export default function App() {
@@ -143,6 +144,7 @@ export default function App() {
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}
         {tab === 'Zauber' && <Zauber s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Kampf' && <Kampf s={s} setS={upd} edit={edit} />}
+        {tab === 'Steigern' && <Steigern s={s} setS={upd} edit={edit} />}
         {tab === 'Würfler' && <Wuerfler s={s} />}
         {tab === 'Regeln' && <Regeln regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} />}
       </main>

@@ -100,10 +100,13 @@ export function ausHeldenblatt(buf: ArrayBuffer | Uint8Array): ImportErgebnis {
     FK: Math.round((eigenschaften.IN.aktuell + eigenschaften.FF.aktuell + eigenschaften.KK.aktuell) / 5),
   }
   const werte = { LeP: bog(11, 29), AuP: bog(11, 30), AsP: bog(11, 31), MR: bog(11, 33), INI: bog(11, 35), AT: bog(11, 37), PA: bog(11, 38), FK: bog(11, 39) }
+  const zukauf = { LeP: bog(17, 29), AuP: bog(17, 30), AsP: bog(17, 31), MR: bog(17, 33) }
   const abgeleitet: Held['abgeleitet'] = { Wundschwelle: bog(12, 38) || Math.round(eigenschaften.KO.aktuell / 2) }
   for (const k of Object.keys(werte) as (keyof typeof werte)[]) {
     // AsP nur, wenn das Blatt einen Wert führt (Nicht-Zauberer: 0)
-    abgeleitet[k] = { bogen: werte[k], mod: werte[k] === 0 && k === 'AsP' ? -basis.AsP : werte[k] - basis[k] }
+    const zk = k in zukauf ? zukauf[k as keyof typeof zukauf] : 0
+    // Der Bogen-Wert enthält den Zukauf; der Zukauf wird getrennt geführt, damit er steigerbar bleibt.
+    abgeleitet[k] = { bogen: werte[k], mod: werte[k] === 0 && k === 'AsP' ? -basis.AsP : werte[k] - basis[k] - zk }
   }
 
   // Waffen
@@ -136,6 +139,23 @@ export function ausHeldenblatt(buf: ArrayBuffer | Uint8Array): ImportErgebnis {
   hinweise.push('Sonderfertigkeiten wurden aus dem Blatt abgeleitet: bitte auf Vollständigkeit prüfen.')
 
   const vor = txt(hb, 1, 20), nach = txt(hb, 1, 23)
+  // Begabungen/Unfähigkeiten aus den Textfeldern des Bogens
+  const begabungen = { talente: [] as string[], gruppen: [] as string[], zauber: [] as string[], merkmale: [] as string[] }
+  for (const m of vor.matchAll(/Begabung f(?:ü|u)r\s*\[(Merkmal|Talentgruppe|Talent|Zauber)\]\s*([^,;(\[]+)/gi)) {
+    const w = m[2].trim(), t = m[1].toLowerCase()
+    ;(t === 'merkmal' ? begabungen.merkmale : t === 'talentgruppe' ? begabungen.gruppen : t === 'talent' ? begabungen.talente : begabungen.zauber).push(w)
+  }
+  const unfaehigkeiten = { talente: [] as string[], gruppen: [] as string[], merkmale: [] as string[] }
+  for (const m of nach.matchAll(/Unf(?:ä|a)higkeit f(?:ü|u)r\s*\[(Merkmal|Talentgruppe|Talent)\]\s*([^,;(\[]+)/gi)) {
+    const w = m[2].trim(), t = m[1].toLowerCase()
+    ;(t === 'merkmal' ? unfaehigkeiten.merkmale : t === 'talentgruppe' ? unfaehigkeiten.gruppen : unfaehigkeiten.talente).push(w)
+  }
+  // Der Zauberteil des Excel-Blatts enthält die Merkmals-Begabung bereits in der Steigerungsspalte: hier als Basis zurückrechnen,
+  // damit sie im Tool einheitlich über die Begabungsliste wirkt.
+  for (const z of zauber) {
+    if (begabungen.merkmale.some(b => (z.merkmal ?? '').toLowerCase().split(/[,;/]/).some(t => t.trim().slice(0, 4) === b.toLowerCase().slice(0, 4)))) z.skt = SKT_COLS[Math.min(SKT_COLS.length - 1, SKT_COLS.indexOf(z.skt) + 1)]
+  }
+  if (begabungen.merkmale.length) hinweise.push('Begabung (Merkmal) erkannt: Steigerungsspalten der betroffenen Zauber wurden auf die Basis zurückgerechnet, die Begabung wirkt über die Liste am Helden. Bitte mit dem Bogen abgleichen.')
   const held: Held = {
     name: txt(hb, 2, 3), spieler: txt(hb, 20, 3), rasse: txt(hb, 2, 4), kultur: txt(hb, 2, 5).replace(/\s+/g, ' '), profession: txt(hb, 2, 6),
     geschlecht: txt(hb, 2, 8), tsatag: txt(hb, 2, 9), groesse: txt(hb, 2, 10), gewicht: txt(hb, 2, 11), haar: txt(hb, 2, 12), augen: txt(hb, 2, 13),
@@ -146,7 +166,7 @@ export function ausHeldenblatt(buf: ArrayBuffer | Uint8Array): ImportErgebnis {
     talente, sprachen, kampftalente, zauber, sf: [...sf], waffen, ruestung,
     geld: { D: num(au.get(key(2, 36))), S: num(au.get(key(2, 37))), H: num(au.get(key(2, 38))), K: num(au.get(key(2, 39))) },
     ausruestung: [10, 11, 12, 13, 14, 15].map(r => txt(au, 1, r)).filter(Boolean),
-    abgeleitet,
+    abgeleitet, zukauf, begabungen, unfaehigkeiten,
   }
   if (!held.name) throw new Error('Heldenname nicht gefunden – ist das Blatt ausgefüllt?')
   return {

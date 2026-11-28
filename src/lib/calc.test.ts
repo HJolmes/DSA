@@ -5,7 +5,7 @@ describe('Steigerung (gegen Excel-Werte geprüft)', () => {
   it('Sinnenschärfe (D) 5→8 = 27+33+39', () => expect(steigerKosten('D', 5, 8)).toBe(99))
 })
 describe('Aktivierung', () => {
-  it('Zeile 0 = Aktivierungskosten', () => { expect(schrittKosten('C', 0)).toBe(3); expect(schrittKosten('H', 0)).toBe(20) })
+  it('Zeile 0 = Aktivierungskosten', () => { expect(schrittKosten('C', 0)).toBe(15); expect(schrittKosten('H', 0)).toBe(100); expect(schrittKosten('A+', 0)).toBe(5) })
 })
 describe('eBE', () => {
   it('Ausdrücke', () => {

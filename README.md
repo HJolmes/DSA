@@ -48,7 +48,17 @@ HELDENBLATT=/pfad/zum/Heldenblatt.xlsx npm test
 
 Zauberwerte aus dem eigenen Buch (Datei `dsa41-korrekturen.json`, Typ `korrekturen`) überschreiben die Vault-Werte feldweise und bleiben bei Vault-Updates erhalten. Laden unter *Regeln → Korrekturen laden*. Die Datei bleibt im Browser, nicht im Repo.
 
+## Steigern (Tab „Steigern“)
+
+- **Werte:** Eigenschaften (Spalte H), Zukäufe LeP (H), AuP (E), AsP (G), MR (H) mit Höchstwerten wie im Excel-Blatt, Talente, Sprachen und Schriften, Kampftalente, Zauber, Ritual- und Liturgiekenntnis.
+- **Spalte pro Schritt:** Basis, Unfähigkeit +1, Begabung −1, Spezielle Erfahrung −1 (nur nächster Schritt, danach verbraucht), Lernmethode (Lehrmeister −1, Selbststudium +1, ab TaW 10 +2). Begabung/Unfähigkeit gelten über Listen am Helden (Talent, Talentgruppe, Merkmal, Zauber) automatisch für alle betroffenen Werte.
+- **Aktivierung** (Spezialtalente, Zauber lernen): Zeile „Akt.“ = Faktor × 5.
+- **Komfort:** Zielwert eintragen und mehrere Stufen auf einmal buchen, Steigerungsplan mit Gesamtkosten und Restguthaben, Protokoll mit Datum, einzelnes Zurücknehmen (nur der jeweils letzte Eintrag eines Wertes), Export als CSV/JSON.
+- **SF kaufen:** Voraussetzungen werden geprüft (Eigenschaft, Talent/Zauber, andere SF), Preis „1./weitere“ wird vorgeschlagen, Verbilligungen wählbar. Nachteile (100 × GP) und schlechte Eigenschaften (50 × GP je Punkt) lassen sich abbauen.
+- **Zeitaufwand** (1 ZE pro AP, Zauber ½, SF AP/5, höchstens 4 ZE/Tag) wird nur angezeigt.
+- Mit ⚠ markierte Regeln stammen aus den Regeldaten (Vault), nicht aus dem eigenen Buch: bitte abgleichen. Aus dem Excel-Blatt bestätigt sind Steigerungstabelle, Zukauf-Spalten und -Höchstwerte sowie die Aktivierung (Faktor × 5).
+
 ## Bekannte Lücken
 
-- Eigenschaften steigern, SF/Vor-/Nachteile kaufen, Liturgien, Ausrüstungsverwaltung fehlen.
+- Liturgien, Ausrüstungsverwaltung, fremde Repräsentationen, Zweitstudium und Lehr-/Geldkosten fehlen.
 - Probe-Zusätze (+MR, Eigenschaft „Eign“) über das Zusatzfeld.
