@@ -16,13 +16,16 @@ async function kv<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequ
     return await new Promise<T>((res, rej) => { const q = f(d.transaction('kv', mode).objectStore('kv')); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error) })
   } catch { return undefined }
 }
-export const handleLaden = () => kv<Handle>('readonly', s => s.get('handle') as IDBRequest<Handle>)
-export const handleSpeichern = (h: Handle | null) => kv('readwrite', s => ((h ? s.put(h, 'handle') : s.delete('handle')) as IDBRequest<unknown>))
+/** Sicherungsdatei je Held (Schlüssel „handle:<id>“); „handle“ ohne Id stammt aus der Zeit mit nur einem Helden. */
+export const handleLaden = (id: string) => kv<Handle>('readonly', s => s.get('handle:' + id) as IDBRequest<Handle>)
+export const handleAlt = () => kv<Handle>('readonly', s => s.get('handle') as IDBRequest<Handle>)
+export const handleSpeichern = (id: string, h: Handle | null) => kv('readwrite', s => ((h ? s.put(h, 'handle:' + id) : s.delete('handle:' + id)) as IDBRequest<unknown>))
+export const handleAltLoeschen = () => kv('readwrite', s => s.delete('handle') as IDBRequest<unknown>)
 
-export async function dateiWaehlen(vorschlag: string): Promise<Handle | null> {
+export async function dateiWaehlen(id: string, vorschlag: string): Promise<Handle | null> {
   try {
     const h = await (window as any).showSaveFilePicker({ suggestedName: vorschlag, types: [{ description: 'Held (JSON)', accept: { 'application/json': ['.json'] } }] })
-    await handleSpeichern(h)
+    await handleSpeichern(id, h)
     return h
   } catch { return null } // abgebrochen
 }

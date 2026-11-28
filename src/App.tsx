@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Spielstand } from './lib/types'
-import { laden, speichern, normalisieren, herunterladen } from './lib/storage'
+import { normalisieren, herunterladen } from './lib/storage'
+import { aktiverHeld, dupliziereHeld, fuegeHeldHinzu, heldKey, KEY_INDEX, ladeHeld, ladeIndex, loescheHeld, migriereAlt, setzeAktiv, speichereHeld, type Index, type StorageLike } from './lib/helden'
+import HeldenTab from './tabs/Helden'
 import { ausHeldenblatt } from './lib/heldenblatt'
 import { istRegeldaten } from './lib/regeln'
 import { neuerHeld } from './lib/neu'
-import { berechtigt, dateiSicherungMoeglich, dateiWaehlen, handleLaden, handleSpeichern, inDateiSchreiben } from './lib/backup'
+import { berechtigt, dateiSicherungMoeglich, dateiWaehlen, handleAlt, handleAltLoeschen, handleLaden, handleSpeichern, inDateiSchreiben } from './lib/backup'
 import Bogen from './tabs/Bogen'
 import Talente from './tabs/Talente'
 import Zauber from './tabs/Zauber'
@@ -18,8 +20,27 @@ import { istKorrekturen, zusammenfuehren, type Korrekturen } from './lib/korrekt
 const TABS = ['Bogen', 'Talente', 'Zauber', 'Kampf', 'Steigern', 'Würfler', 'Regeln'] as const
 type Tab = (typeof TABS)[number]
 
+/** Speicher des Browsers; fällt auf einen flüchtigen Ersatz zurück, wenn der Zugriff gesperrt ist. */
+const sicher = (get: () => Storage): StorageLike => {
+  try { const x = get(); x.getItem('x'); return x } catch { const d = new Map<string, string>(); return { getItem: k => d.get(k) ?? null, setItem: (k, v) => void d.set(k, v), removeItem: k => void d.delete(k) } }
+}
+const LS = sicher(() => localStorage), SS = sicher(() => sessionStorage)
+
 export default function App() {
-  const [s, setS] = useState<Spielstand | null>(() => laden())
+  // Mehrere Helden: je Held ein eigener Speicherplatz; der aktive Held gilt pro Browser-Tab
+  const [boot] = useState(() => {
+    const migriert = migriereAlt(LS)
+    const id = aktiverHeld(LS, SS) ?? null
+    if (id) setzeAktiv(LS, SS, id)
+    return { migriert, id, stand: id ? ladeHeld(LS, id) : null, index: ladeIndex(LS) }
+  })
+  const [index, setIndex] = useState<Index>(boot.index)
+  const [aktivId, setAktivId] = useState<string | null>(boot.id)
+  const [s, setS] = useState<Spielstand | null>(boot.stand)
+  const [verwalten, setVerwalten] = useState(false)
+  const gesichertMap = useRef<Record<string, string>>({})
+  const sRef = useRef(s), aktivRef = useRef(aktivId)
+  sRef.current = s; aktivRef.current = aktivId
   const [tab, setTab] = useState<Tab>('Bogen')
   const [edit, setEdit] = useState(false)
   const [fehler, setFehler] = useState('')
@@ -58,12 +79,38 @@ export default function App() {
   const [zeit, setZeit] = useState('')
   const json = s ? JSON.stringify(s) : ''
   const ungesichert = !!s && json !== gesichert
-  useEffect(() => { if (s) speichern(s) }, [s])
   useEffect(() => {
-    handleLaden().then(async h => { if (h) { setHandle(h); setErlaubt(await berechtigt(h)) } })
-  }, [])
+    if (!s || !aktivId || LS.getItem(heldKey(aktivId)) === json) return
+    speichereHeld(LS, aktivId, s)
+    const i = ladeIndex(LS)
+    setIndex(alt => (JSON.stringify(alt) === JSON.stringify(i) ? alt : i))
+  }, [s]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Sicherungsdatei des aktiven Helden (früher gab es nur eine: wird dem ersten Helden zugeordnet)
+  useEffect(() => {
+    let weg = false
+    setHandle(null); setErlaubt(false)
+    ;(async () => {
+      if (boot.migriert && aktivId === boot.migriert) { const alt = await handleAlt(); if (alt) { await handleSpeichern(boot.migriert, alt); await handleAltLoeschen() } }
+      const h = aktivId ? await handleLaden(aktivId) : undefined
+      if (h && !weg) { setHandle(h); setErlaubt(await berechtigt(h)) }
+    })()
+    return () => { weg = true }
+  }, [aktivId]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Änderungen aus anderen Browser-Tabs übernehmen (Index und aktiver Held)
+  useEffect(() => {
+    const f = (e: StorageEvent) => {
+      if (e.storageArea !== localStorage) return
+      if (e.key === KEY_INDEX) setIndex(ladeIndex(LS))
+      const id = aktivRef.current
+      if (id && e.key === heldKey(id)) {
+        if (e.newValue === null) { const i = ladeIndex(LS); wechselZu(i.aktiv ?? null, false); return }   // in anderem Tab gelöscht: nicht wieder anlegen
+        try { const n = JSON.parse(e.newValue) as Spielstand; if (JSON.stringify(n) !== JSON.stringify(sRef.current)) setS(n) } catch { /* ignore */ }
+      }
+    }
+    window.addEventListener('storage', f); return () => window.removeEventListener('storage', f)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // gerade geladener Stand gilt als gesichert (kommt aus Datei/Blatt oder Browser)
-  const markiere = (j: string) => { setGesichert(j); setZeit(new Date().toLocaleTimeString('de-DE')) }
+  const markiere = (j: string) => { if (aktivRef.current) gesichertMap.current[aktivRef.current] = j; setGesichert(j); setZeit(new Date().toLocaleTimeString('de-DE')) }
   useEffect(() => {
     if (!s || !handle || !erlaubt || json === gesichert) return
     const t = setTimeout(() => {
@@ -72,12 +119,27 @@ export default function App() {
     return () => clearTimeout(t)
   }, [json, handle, erlaubt, gesichert]) // eslint-disable-line react-hooks/exhaustive-deps
   const dateiVerbinden = async () => {
-    const h = await dateiWaehlen(`${(s?.held.name ?? 'held').replace(/\W+/g, '_')}.json`)
+    if (!aktivId) return
+    const h = await dateiWaehlen(aktivId, `${(s?.held.name ?? 'held').replace(/\W+/g, '_')}.json`)
     if (h) { setHandle(h); setErlaubt(true) }
   }
   const dateiErlauben = async () => { if (handle && (await berechtigt(handle, true))) setErlaubt(true) }
-  const dateiLoesen = async () => { await handleSpeichern(null); setHandle(null); setErlaubt(false) }
+  const dateiLoesen = async () => { if (aktivId) await handleSpeichern(aktivId, null); setHandle(null); setErlaubt(false) }
   const upd = (f: (x: Spielstand) => Spielstand) => setS(x => (x ? f(x) : x))
+  /** Zu einem Helden wechseln (aktuellen vorher sichern). */
+  function wechselZu(id: string | null, vorherSichern = true) {
+    if (vorherSichern && sRef.current && aktivRef.current && aktivRef.current !== id) speichereHeld(LS, aktivRef.current, sRef.current)
+    const n = id ? ladeHeld(LS, id) : null
+    if (id) setzeAktiv(LS, SS, id)
+    setAktivId(n ? id : null); setS(n); setEdit(false); setGesichert(id ? gesichertMap.current[id] ?? '' : ''); setZeit('')
+    setIndex(ladeIndex(LS))
+  }
+  /** Neuen Helden aufnehmen (immer als eigener Eintrag) und öffnen. */
+  function neuerEintrag(stand: Spielstand, gesichertJson?: string) {
+    const id = fuegeHeldHinzu(LS, stand)
+    if (gesichertJson) gesichertMap.current[id] = gesichertJson
+    wechselZu(id); setVerwalten(false); setTab('Bogen')
+  }
 
   const laden_ = async (f?: File) => {
     if (!f) return
@@ -85,11 +147,11 @@ export default function App() {
       let j: unknown
       if (/\.xls[xm]$/i.test(f.name)) {
         const r = ausHeldenblatt(new Uint8Array(await f.arrayBuffer()))
-        setS(r.stand); markiere(JSON.stringify(r.stand)); setHinweise(r.hinweise)
-      } else if (istKorrekturen(j = JSON.parse(await f.text()))) { await korrekturenSpeichern(j); setKorr(j); setTab('Regeln')
-      } else if (istRegeldaten(j)) { await regelnSpeichern(j); setRegeln(j); setTab('Regeln')
-      } else { const n = normalisieren(j); setS(n); markiere(JSON.stringify(n)); setHinweise([]) }
-      setFehler(''); setTab('Bogen')
+        neuerEintrag(r.stand, JSON.stringify(r.stand)); setHinweise(r.hinweise)
+      } else if (istKorrekturen(j = JSON.parse(await f.text()))) { await korrekturenSpeichern(j); setKorr(j); setTab('Regeln'); setVerwalten(false)
+      } else if (istRegeldaten(j)) { await regelnSpeichern(j); setRegeln(j); setTab('Regeln'); setVerwalten(false)
+      } else { const n = normalisieren(j); neuerEintrag(n, JSON.stringify(n)); setHinweise([]) }
+      setFehler('')
     } catch (e) { setFehler(e instanceof Error ? e.message : String(e)) }
     if (file.current) file.current.value = ''
   }
@@ -103,7 +165,7 @@ export default function App() {
         <p className="mut">Alle Daten bleiben in deinem Browser. Es wird nichts hochgeladen.</p>
         <div className="row">
           <button className="on" onClick={() => file.current?.click()}>Excel-Heldenblatt laden (.xlsx)</button>
-          <button onClick={() => { setS(neuerHeld()); setEdit(true) }}>Neuen Helden anlegen</button>
+          <button onClick={() => { neuerEintrag(neuerHeld()); setEdit(true) }}>Neuen Helden anlegen</button>
         </div>
         <p className="mut">Das Excel-Heldenblatt ist das von heldenblatt.ch (Version 3.9x). Auch Tool-Exporte (.json) lassen sich laden.</p>
         {input}
@@ -114,16 +176,23 @@ export default function App() {
   return (
     <>
       <header>
-        <h1>{s.held.name}</h1>
+        {index.helden.length > 1
+          ? <select value={aktivId ?? ''} onChange={e => wechselZu(e.target.value)} title="Held wechseln" style={{ fontWeight: 700, color: 'var(--acc)', maxWidth: 220 }}>{index.helden.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</select>
+          : <h1>{s.held.name}</h1>}
+        <button className={verwalten ? 'on' : ''} onClick={() => setVerwalten(v => !v)} title="Helden verwalten und hinzufügen">Helden ({index.helden.length})</button>
         <nav>{TABS.map(t => <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</nav>
         <span style={{ flex: 1 }} />
         <span className="mut">AP frei: <b>{s.apFrei}</b></span>
         <button className={edit ? 'on' : ''} onClick={() => setEdit(e => !e)}>{edit ? 'Bearbeiten: an' : 'Bearbeiten'}</button>
         <button onClick={() => { herunterladen(s); markiere(json) }}>Export</button>
-        <button onClick={() => file.current?.click()}>Laden</button>{input}
-        <button onClick={() => { if (confirm('Aktuellen Helden aus diesem Browser entfernen? (Vorher exportieren!)')) { setS(null); setEdit(false) } }}>Schließen</button>
+        {input}
       </header>
       <main>
+        {verwalten && <HeldenTab helden={index.helden} aktiv={aktivId} st={LS}
+          onOeffnen={id => { wechselZu(id); setVerwalten(false) }}
+          onDuplizieren={id => { const n = dupliziereHeld(LS, id); if (n) { wechselZu(n); setVerwalten(false) } }}
+          onLoeschen={id => { handleSpeichern(id, null); const i = loescheHeld(LS, id); if (id === aktivId) wechselZu(i.aktiv ?? null, false); else setIndex(i) }}
+          onExcel={() => file.current?.click()} onLaden={() => file.current?.click()} onNeu={() => { neuerEintrag(neuerHeld()); setEdit(true) }} onSchliessen={() => setVerwalten(false)} />}
         {neueVersion && <div className="card row"><b>Neue Version verfügbar.</b><button className="on" onClick={() => location.reload()}>Jetzt neu laden</button><span className="mut">Dein Held bleibt gespeichert.</span></div>}
         {fehler && <p className="bad">{fehler}</p>}
         {hinweise.length > 0 && (
