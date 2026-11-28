@@ -17,7 +17,7 @@ function setze(s: Spielstand, art: Art, name: string, delta: number): Spielstand
 }
 /** Steigert um 1. Gibt null zurück, wenn AP nicht reichen. */
 export function steigere(s: Spielstand, art: Art, name: string, col: SktCol): Spielstand | null {
-  const kosten = schrittKosten(s, col, wert(s, art, name) + 1)
+  const kosten = schrittKosten(col, wert(s, art, name) + 1)
   if (s.apFrei < kosten) return null
   const n = setze(s, art, name, +1)
   return {

@@ -10,18 +10,35 @@ npm run dev      # http://localhost:5173
 npm test         # Rechenlogik (Proben, Steigerungskosten, eBE)
 ```
 
-Beim ersten Start die Heldendatei über **Held importieren** laden. Die Heldendaten und Regeltabellen liegen bewusst **nicht** im Repository (`private/` ist in `.gitignore`).
+Beim ersten Start gibt es drei Wege:
+
+1. **Excel-Heldenblatt laden** (.xlsx von heldenblatt.ch, Version 3.9x): wird komplett im Browser gelesen.
+2. **Neuen Helden anlegen**: leerer Bogen, per *Bearbeiten* befüllen.
+3. **JSON laden**: Export eines früheren Stands.
+
+Alle Daten bleiben im Browser (localStorage). Heldendaten gehören nicht ins Repository (`private/` ist in `.gitignore`).
+
+## Veröffentlichen (GitHub Pages)
+
+`.github/workflows/pages.yml` baut und veröffentlicht bei Push auf `main`. Einmalig: Repo → Settings → Pages → Source: **GitHub Actions**.
+
+## Excel-Import testen
+
+```bash
+HELDENBLATT=/pfad/zum/Heldenblatt.xlsx npm test
+```
 
 ## Funktionen
 
 - **Bogen**: Person, Eigenschaften, LeP/AuP/AsP/Wunden-Tracker, abgeleitete Werte, Vor-/Nachteile, SF, Sprachen, Besitz
 - **Talente / Zauber / Kampf**: Steigern mit AP-Kosten laut Steigerungstabelle (Spalten A+ bis H), Maximalwert = höchste Eigenschaft der Probe + 2, Undo der letzten Steigerung
 - **Kampf**: eff. BE (Rüstung − Rüstungsgewöhnung), INI, AT/PA je Waffe, AT/PA-Verteilung je Kampftalent
+- **Bearbeiten-Modus**: Eigenschaften, Modifikatoren, TaW/ZfW, Talente/Zauber/Waffen/SF hinzufügen und entfernen (ohne AP-Kosten)
 - **Würfler**: 3W20-Proben (TaP*, Doppel-/Dreifach-1/20, negative eff. TaW senkt Eigenschaften), Talent- und Zauberproben per 🎲
 
 ## Datenformat
 
-`{ version, held, skt, sktCols, apFrei, apAusgegeben, status, log }` – siehe `src/lib/types.ts`.
+`{ version, held, apFrei, apAusgegeben, status, log }` – siehe `src/lib/types.ts`.
 
 ## Bekannte Lücken
 
