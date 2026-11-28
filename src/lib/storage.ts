@@ -1,18 +1,11 @@
 import type { Spielstand } from './types'
-const KEY = 'dsa41-spielstand'
-export function laden(): Spielstand | null {
-  try { const s = localStorage.getItem(KEY); return s ? (JSON.parse(s) as Spielstand) : null } catch { return null }
-}
-export function speichern(s: Spielstand) {
-  try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* ignore */ }
-}
 /** Akzeptiert Spielstand oder Roh-Export (nur held/skt/sktCols). */
 export function normalisieren(raw: any): Spielstand {
   if (!raw?.held?.eigenschaften || !raw?.held?.talente) throw new Error('Ungültige Datei: held/eigenschaften/talente fehlen')
   const lep = raw.status?.lep ?? raw.held.abgeleitet?.LeP?.bogen ?? 0
   return {
     version: 1, held: raw.held,
-    apFrei: raw.apFrei ?? 0, apAusgegeben: raw.apAusgegeben ?? 0,
+    apFrei: raw.apFrei ?? 0, apAusgegeben: raw.apAusgegeben ?? 0, lernmethode: raw.lernmethode,
     status: raw.status ?? {
       lep, aup: raw.held.abgeleitet?.AuP?.bogen ?? 0, asp: raw.held.abgeleitet?.AsP?.bogen ?? 0, wunden: 0,
     },
