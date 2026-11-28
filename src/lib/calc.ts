@@ -50,7 +50,7 @@ export function beAbzug(expr: string | null | undefined, be: number): number {
 
 /** Kosten für die Steigerung auf `ziel` (pro Schritt) laut Steigerungstabelle. */
 export function schrittKosten(col: SktCol, ziel: number): number {
-  const row = SKT_TABELLE[String(Math.max(1, Math.min(ziel, 31)))]
+  const row = SKT_TABELLE[String(Math.max(0, Math.min(ziel, 31)))]
   return row[SKT_COLS.indexOf(col)]
 }
 export function steigerKosten(col: SktCol, von: number, bis: number): number {

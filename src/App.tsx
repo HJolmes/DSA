@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Spielstand } from './lib/types'
 import { laden, speichern, normalisieren, herunterladen } from './lib/storage'
 import { ausHeldenblatt } from './lib/heldenblatt'
+import { istRegeldaten } from './lib/regeln'
 import { neuerHeld } from './lib/neu'
 import { berechtigt, dateiSicherungMoeglich, dateiWaehlen, handleLaden, handleSpeichern, inDateiSchreiben } from './lib/backup'
 import Bogen from './tabs/Bogen'
@@ -9,8 +10,10 @@ import Talente from './tabs/Talente'
 import Zauber from './tabs/Zauber'
 import Kampf from './tabs/Kampf'
 import Wuerfler from './tabs/Wuerfler'
+import Regeln from './tabs/Regeln'
+import { ladeRegeldaten, neuesteVersion, regelnLaden, regelnSpeichern, type Regeldaten } from './lib/regeln'
 
-const TABS = ['Bogen', 'Talente', 'Zauber', 'Kampf', 'Würfler'] as const
+const TABS = ['Bogen', 'Talente', 'Zauber', 'Kampf', 'Würfler', 'Regeln'] as const
 type Tab = (typeof TABS)[number]
 
 export default function App() {
@@ -20,6 +23,27 @@ export default function App() {
   const [fehler, setFehler] = useState('')
   const [hinweise, setHinweise] = useState<string[]>([])
   const file = useRef<HTMLInputElement>(null)
+  // Regeldaten: lokal gespeichert, bei Start automatisch aktualisiert (max. alle 12 h)
+  const [regeln, setRegeln] = useState<Regeldaten | null>(null)
+  const [regelnStatus, setRegelnStatus] = useState('')
+  const regelnAktualisieren = async (still = false) => {
+    try {
+      if (!still) setRegelnStatus('Prüfe …')
+      const v = await neuesteVersion()
+      const alt = await regelnLaden()
+      if (alt && alt.version === v) { if (!still) setRegelnStatus('Bereits aktuell.'); try { localStorage.setItem('dsa41-regeln-check', String(Date.now())) } catch { /* */ } return }
+      const neu = await ladeRegeldaten(t => setRegelnStatus(t))
+      await regelnSpeichern(neu); setRegeln(neu); setRegelnStatus(`Aktualisiert auf ${neu.version.slice(0, 7)}.`)
+      try { localStorage.setItem('dsa41-regeln-check', String(Date.now())) } catch { /* */ }
+    } catch (e) { setRegelnStatus(`Konnte nicht laden: ${e instanceof Error ? e.message : e}. Der gespeicherte Stand bleibt erhalten.`) }
+  }
+  useEffect(() => {
+    regelnLaden().then(r => {
+      setRegeln(r)
+      let last = 0; try { last = Number(localStorage.getItem('dsa41-regeln-check') ?? 0) } catch { /* */ }
+      if (r && Date.now() - last > 12 * 3600 * 1000) regelnAktualisieren(true)
+    })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // Sicherung: letzter gesicherter Stand (Export oder Datei) vs. aktueller Stand
   const [handle, setHandle] = useState<Awaited<ReturnType<typeof handleLaden>> | null>(null)
   const [erlaubt, setErlaubt] = useState(false)
@@ -51,10 +75,12 @@ export default function App() {
   const laden_ = async (f?: File) => {
     if (!f) return
     try {
+      let j: unknown
       if (/\.xls[xm]$/i.test(f.name)) {
         const r = ausHeldenblatt(new Uint8Array(await f.arrayBuffer()))
         setS(r.stand); markiere(JSON.stringify(r.stand)); setHinweise(r.hinweise)
-      } else { const n = normalisieren(JSON.parse(await f.text())); setS(n); markiere(JSON.stringify(n)); setHinweise([]) }
+      } else if (istRegeldaten(j = JSON.parse(await f.text()))) { await regelnSpeichern(j); setRegeln(j); setTab('Regeln')
+      } else { const n = normalisieren(j); setS(n); markiere(JSON.stringify(n)); setHinweise([]) }
       setFehler(''); setTab('Bogen')
     } catch (e) { setFehler(e instanceof Error ? e.message : String(e)) }
     if (file.current) file.current.value = ''
@@ -105,11 +131,12 @@ export default function App() {
           ) : <span className="mut">Auto-Sicherung in Datei nur in Chrome/Edge am PC. Hier: nach dem Spielen „Export“.</span>}
         </div>
         {edit && <p className="mut">Bearbeiten-Modus: Änderungen kosten keine AP.</p>}
-        {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} />}
+        {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regeln} />}
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}
-        {tab === 'Zauber' && <Zauber s={s} setS={upd} edit={edit} />}
+        {tab === 'Zauber' && <Zauber s={s} setS={upd} edit={edit} regeln={regeln} />}
         {tab === 'Kampf' && <Kampf s={s} setS={upd} edit={edit} />}
         {tab === 'Würfler' && <Wuerfler s={s} />}
+        {tab === 'Regeln' && <Regeln regeln={regeln} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} />}
       </main>
     </>
   )

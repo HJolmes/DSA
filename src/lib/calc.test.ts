@@ -4,6 +4,9 @@ describe('Steigerung (gegen Excel-Werte geprüft)', () => {
   it('Körperbeherrschung (D) auf 5 = 22 AP', () => expect(schrittKosten('D', 5)).toBe(22))
   it('Sinnenschärfe (D) 5→8 = 27+33+39', () => expect(steigerKosten('D', 5, 8)).toBe(99))
 })
+describe('Aktivierung', () => {
+  it('Zeile 0 = Aktivierungskosten', () => { expect(schrittKosten('C', 0)).toBe(3); expect(schrittKosten('H', 0)).toBe(20) })
+})
 describe('eBE', () => {
   it('Ausdrücke', () => {
     expect(beAbzug('BE', 2)).toBe(2); expect(beAbzug('BEx2', 2)).toBe(4)

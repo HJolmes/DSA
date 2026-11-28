@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { ATTRS, ATTR_NAMES, type Held } from '../lib/types'
 import { abgeleitet, eigenschaftMax, schrittKosten, EIGENSCHAFT_SKT } from '../lib/calc'
-import { steigere, zuruecknehmen } from '../lib/steigern'
+import { steigere, zuruecknehmen, kaufeSf } from '../lib/steigern'
 import { patch, type P } from './props'
 
 const PERSON: [keyof Held, string][] = [['rasse', 'Rasse'], ['kultur', 'Kultur'], ['profession', 'Profession'], ['geschlecht', 'Geschlecht'],
   ['tsatag', 'Alter (Tsatag)'], ['groesse', 'Größe'], ['gewicht', 'Gewicht'], ['haar', 'Haare'], ['augen', 'Augen'], ['spieler', 'Spieler']]
 
-export default function Bogen({ s, setS, edit }: P) {
+export default function Bogen({ s, setS, edit, regeln }: P) {
   const h = s.held, a = abgeleitet(h)
   const [neuSf, setNeuSf] = useState(''), [neuSpr, setNeuSpr] = useState('')
+  const [sfQ, setSfQ] = useState(''), [apEdit, setApEdit] = useState<Record<string, number>>({})
   const set = (k: 'lep' | 'aup' | 'asp' | 'wunden', d: number) =>
     setS(x => ({ ...x, status: { ...x.status, [k]: Math.max(0, x.status[k] + d) } }))
   const setAttr = (k: (typeof ATTRS)[number], v: number) =>
@@ -63,6 +64,18 @@ export default function Bogen({ s, setS, edit }: P) {
         {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.nachteileText} onChange={e => patch(setS, { nachteileText: e.target.value })} /> : <p>{h.nachteileText}</p>}</div>
       <div className="card"><h2>Sonderfertigkeiten</h2>
         {h.sf.map(v => <span className="pill" key={v}>{v}{edit && <button onClick={() => patch(setS, { sf: h.sf.filter(x => x !== v) })}>×</button>}</span>)}
+        {regeln && <details style={{ marginTop: 8 }}><summary>SF kaufen</summary>
+          <input style={{ width: '100%' }} placeholder="SF suchen …" value={sfQ} onChange={e => setSfQ(e.target.value)} />
+          {sfQ.trim().length >= 2 && <table><tbody>
+            {regeln.sf.filter(x => x.name.toLowerCase().includes(sfQ.trim().toLowerCase())).slice(0, 10).map(x => {
+              const ap = apEdit[x.name] ?? x.ap ?? 0, hat = h.sf.includes(x.name)
+              return <tr key={x.name}><td><b>{x.name}</b><br /><small className="mut">{x.kategorie}</small></td>
+                <td className="mut"><small>Kosten: {x.kosten}<br />Voraussetzung: {x.voraussetzungen || '–'}</small></td>
+                <td className="n"><input type="number" value={ap} onChange={e => setApEdit({ ...apEdit, [x.name]: Number(e.target.value) })} /> AP</td>
+                <td><button disabled={hat || ap > s.apFrei || ap <= 0 && x.ap !== 0} onClick={() => setS(st => kaufeSf(st, x.name, ap) ?? st)}>{hat ? 'vorhanden' : 'Kaufen'}</button></td></tr>
+            })}
+          </tbody></table>}
+          <p className="mut">AP frei: {s.apFrei}. Voraussetzungen werden nicht automatisch geprüft. Bei mehreren Preisen (1./weitere) den Betrag im Feld anpassen.</p></details>}
         {edit && <div className="row"><input value={neuSf} onChange={e => setNeuSf(e.target.value)} placeholder="SF hinzufügen" />
           <button disabled={!neuSf.trim()} onClick={() => { patch(setS, { sf: [...h.sf, neuSf.trim()] }); setNeuSf('') }}>+</button></div>}</div>
       <div className="card"><h2>Sprachen & Schriften</h2>
