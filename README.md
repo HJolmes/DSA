@@ -18,6 +18,10 @@ Beim ersten Start gibt es drei Wege:
 
 Alle Daten bleiben im Browser (localStorage, automatisch). Zusätzlich zeigt die Leiste „Gesichert/Nicht gesichert“ gegenüber dem letzten Export. In Chrome/Edge am PC kann eine **Auto-Sicherung in Datei** verbunden werden (z. B. in einem OneDrive-Ordner): jede Änderung wird dann nach kurzer Pause dorthin geschrieben. Nach einem Neustart des Browsers muss die Datei einmal per Klick wieder verbunden werden. Heldendaten gehören nicht ins Repository (`private/` ist in `.gitignore`).
 
+## Als App installieren (PWA)
+
+Die Seite ist eine Progressive Web App: Im Browser „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen (Chrome/Edge: Symbol in der Adressleiste, Android: Menü, iPhone/iPad Safari: Teilen → Zum Home-Bildschirm). Danach startet sie wie eine normale App und läuft **offline**; Held, Regeldaten und Korrekturen liegen auf dem Gerät. Neue Versionen werden beim nächsten Online-Start geladen, ein Hinweis bietet das Neuladen an. Regeldaten-Updates von GitHub brauchen Internet.
+
 ## Veröffentlichen (GitHub Pages)
 
 `.github/workflows/pages.yml` baut und veröffentlicht bei Push auf `main`. Einmalig: Repo → Settings → Pages → Source: **GitHub Actions**.

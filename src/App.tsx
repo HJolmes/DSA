@@ -22,6 +22,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('Bogen')
   const [edit, setEdit] = useState(false)
   const [fehler, setFehler] = useState('')
+  const [neueVersion, setNeueVersion] = useState(false)
+  useEffect(() => { const f = () => setNeueVersion(true); window.addEventListener('sw-update', f); return () => window.removeEventListener('sw-update', f) }, [])
   const [hinweise, setHinweise] = useState<string[]>([])
   const file = useRef<HTMLInputElement>(null)
   // Regeldaten: lokal gespeichert, bei Start automatisch aktualisiert (max. alle 12 h)
@@ -121,6 +123,7 @@ export default function App() {
         <button onClick={() => { if (confirm('Aktuellen Helden aus diesem Browser entfernen? (Vorher exportieren!)')) { setS(null); setEdit(false) } }}>Schließen</button>
       </header>
       <main>
+        {neueVersion && <div className="card row"><b>Neue Version verfügbar.</b><button className="on" onClick={() => location.reload()}>Jetzt neu laden</button><span className="mut">Dein Held bleibt gespeichert.</span></div>}
         {fehler && <p className="bad">{fehler}</p>}
         {hinweise.length > 0 && (
           <div className="card"><h2>Hinweise zum Import</h2>
