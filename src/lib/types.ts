@@ -47,7 +47,7 @@ export interface Held {
   kenntnisse?: Kenntnis[]; nachteile?: Abbaubar[]; schlechteEigenschaften?: Abbaubar[]
 }
 export interface Status { lep: number; aup: number; asp: number; wunden: number }
-export type Art = 'talent' | 'zauber' | 'kampf' | 'eigenschaft' | 'sf' | 'zauberneu' | 'zukauf' | 'sprache' | 'kenntnis' | 'talentneu' | 'abbau'
+export type Art = 'talent' | 'zauber' | 'kampf' | 'eigenschaft' | 'sf' | 'zauberneu' | 'zukauf' | 'sprache' | 'kenntnis' | 'talentneu' | 'abbau' | 'konto'
 export type Lernmethode = 'normal' | 'lehrmeister' | 'selbst'
 /** Protokolleintrag. von/bis: Wertänderung; se: Spezielle Erfahrung wurde verbraucht; daten: Rückgängig-Information (z. B. entfernter Nachteil). */
 export interface LogEntry { id?: string; t: string; text: string; ap: number; art?: Art; name?: string; von?: number; bis?: number; se?: boolean; daten?: unknown }

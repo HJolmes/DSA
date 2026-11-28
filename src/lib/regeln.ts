@@ -13,13 +13,17 @@ export interface ZauberEintrag {
   /** Nur bei Buch-Korrekturen: */
   probeZusatz?: string; varianten?: Variante[]; schaden?: SchadenRegel; buch?: boolean
 }
+/** Buchwerte zu einer Sonderfertigkeit (aus den eigenen Korrekturen). */
+export interface SfKorrektur { name: string; wirkung: string; kosten?: string; voraussetzungen?: string; quelle?: string }
 export interface Variante { name: string; zuschlag?: string; abZfW?: number; text?: string }
 /** Schadensregel eines Zaubers: art = LeP (mit Rüstung/Wunden), AuP (SP(A), keine Rüstung/Wunden), direkt (an LeP, ohne Rüstung/Wunden). */
-export interface SchadenRegel { formel: string; art?: 'LeP' | 'AuP' | 'direkt'; ignoriertRs?: boolean; wuerfelMaxZfw?: boolean; hinweis?: string }
+export interface SchadenRegel { vergleich?: boolean; formel: string; art?: 'LeP' | 'AuP' | 'direkt'; ignoriertRs?: boolean; wuerfelMaxZfw?: boolean; hinweis?: string }
 export interface SfEintrag { name: string; kategorie: string; kosten: string; ap: number | null; voraussetzungen: string; effekt: string; typ?: string }
 export interface Regeldaten {
   typ: 'regeldaten'; version: string; geladen: string; quelle: string
   zauber: ZauberEintrag[]; sf: SfEintrag[]
+  /** Nur im zusammengeführten Bestand: Buchwerte zu SF aus den Korrekturen. */
+  sfKorrekturen?: SfKorrektur[]
 }
 
 // ---------- Parser (rein, getestet) ----------

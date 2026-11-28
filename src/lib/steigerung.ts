@@ -211,6 +211,22 @@ export function baueAb(s: Spielstand, art: 'nachteil' | 'schlecht', name: string
   return { ...s, held: neu, apFrei: s.apFrei - kosten, apAusgegeben: s.apAusgegeben + kosten, log: [...mitIds(s.log), e] }
 }
 
+// ---------- SF nachtragen, AP-Konto korrigieren ----------
+/** SF eintragen und protokollieren, ohne AP abzuziehen (bereits bezahlt). */
+export function traegeSfNach(s: Spielstand, name: string, notiz = ''): Spielstand | null {
+  const n = name.trim()
+  if (!n || s.held.sf.some(x => x.toLowerCase() === n.toLowerCase())) return null
+  const e: LogEntry = { id: neueId(), t: new Date().toISOString(), text: `SF ${n} nachgetragen (ohne AP-Abzug${notiz ? `, ${notiz}` : ''})`, ap: 0, art: 'sf', name: n }
+  return { ...s, held: { ...s.held, sf: [...s.held.sf, n] }, log: [...mitIds(s.log), e] }
+}
+/** Freies Guthaben und eingesetzte AP manuell setzen; Protokolleintrag mit Vorher-Werten (rückgängig nur als jüngster Eintrag). */
+export function korrigiereKonto(s: Spielstand, frei: number, ausgegeben: number, grund = ''): Spielstand | null {
+  if (![frei, ausgegeben].every(Number.isFinite) || ausgegeben < 0) return null
+  if (frei === s.apFrei && ausgegeben === s.apAusgegeben) return null
+  const e: LogEntry = { id: neueId(), t: new Date().toISOString(), text: `AP-Konto korrigiert: frei ${s.apFrei} → ${frei}, eingesetzt ${s.apAusgegeben} → ${ausgegeben}${grund ? ` (${grund})` : ''}`, ap: 0, art: 'konto', name: 'AP-Konto', daten: { frei: s.apFrei, ausgegeben: s.apAusgegeben } }
+  return { ...s, apFrei: frei, apAusgegeben: ausgegeben, log: [...mitIds(s.log), e] }
+}
+
 // ---------- Rückgängig (einzeln) ----------
 export function kannZurueck(s: Spielstand, id: string): boolean {
   const log = mitIds(s.log)
@@ -221,6 +237,7 @@ export function kannZurueck(s: Spielstand, id: string): boolean {
   const spaeter = log.slice(i + 1).filter(x => x.art === e.art && x.name === e.name)
   if (e.art === 'sf' || e.art === 'zauberneu' || e.art === 'talentneu') return log.slice(i + 1).every(x => x.name !== e.name)
   if (e.art === 'abbau') return log.slice(i + 1).every(x => x.name !== e.name)
+  if (e.art === 'konto') return i === log.length - 1
   if (spaeter.length) return false
   const info = postenInfo(s, e.art as PostenArt, e.name ?? '')
   return !!info && e.bis !== undefined && info.wert === e.bis
@@ -234,6 +251,7 @@ export function zuruecknehmenId(s: Spielstand, id: string): Spielstand {
   if (e.art === 'sf') n = { ...s, held: { ...s.held, sf: s.held.sf.filter(x => x !== e.name) } }
   else if (e.art === 'zauberneu') n = { ...s, held: { ...s.held, zauber: s.held.zauber.filter(x => x.name !== e.name) } }
   else if (e.art === 'talentneu') n = { ...s, held: { ...s.held, talente: s.held.talente.filter(x => x.name !== e.name) } }
+  else if (e.art === 'konto') { const d = e.daten as { frei: number; ausgegeben: number }; return { ...s, apFrei: d.frei, apAusgegeben: d.ausgegeben, log: log.filter(x => x.id !== id) } }
   else if (e.art === 'abbau') {
     const d = e.daten as { art: 'nachteil' | 'schlecht'; eintrag: { name: string; gp: number; wert?: number } }
     const h = s.held

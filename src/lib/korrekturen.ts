@@ -1,9 +1,9 @@
-import type { Regeldaten, ZauberEintrag } from './regeln'
+import type { Regeldaten, SfKorrektur, ZauberEintrag } from './regeln'
 import { gleicherZauber } from './regeln'
 
 /** Eigene Korrekturen: Zauberwerte aus dem eigenen Buch. Sie überschreiben Vault-Werte feldweise und bleiben bei Vault-Updates erhalten. */
 export type Korrektur = Partial<Omit<ZauberEintrag, 'name'>> & { name: string }
-export interface Korrekturen { typ: 'korrekturen'; version: 1; erstellt: string; quelle?: string; zauber: Korrektur[] }
+export interface Korrekturen { typ: 'korrekturen'; version: 1; erstellt: string; quelle?: string; zauber: Korrektur[]; sf?: SfKorrektur[] }
 export const istKorrekturen = (x: unknown): x is Korrekturen => !!x && (x as Korrekturen).typ === 'korrekturen' && Array.isArray((x as Korrekturen).zauber)
 
 const LEER: Omit<ZauberEintrag, 'name'> = {
@@ -12,8 +12,8 @@ const LEER: Omit<ZauberEintrag, 'name'> = {
 }
 /** Vault-Liste + Korrekturen. Korrektur-Felder gewinnen; Zauber nur in den Korrekturen werden ergänzt. */
 export function zusammenfuehren(r: Regeldaten | null, k: Korrekturen | null): Regeldaten | null {
-  if (!k?.zauber.length) return r
-  const basis: Regeldaten = r ?? { typ: 'regeldaten', version: '', geladen: '', quelle: '', zauber: [], sf: [] }
+  if (!k || (!k.zauber.length && !k.sf?.length)) return r
+  const basis: Regeldaten = { ...(r ?? { typ: 'regeldaten', version: '', geladen: '', quelle: '', zauber: [], sf: [] }), sfKorrekturen: k.sf ?? [] }
   const rest = [...k.zauber]
   const zauber = basis.zauber.map(z => {
     const i = rest.findIndex(c => gleicherZauber(c.name, z) || gleicherZauber(z.name, { name: c.name, alternativ: c.alternativ }))

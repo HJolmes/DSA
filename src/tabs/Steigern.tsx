@@ -2,7 +2,12 @@ import { useMemo, useState } from 'react'
 import { ATTRS, ATTR_NAMES, type Abbaubar, type Attr, type Lernmethode, type SktCol } from '../lib/types'
 import { SKT_COLS } from '../lib/skt'
 import { STANDARD_TALENTE } from '../lib/standard'
-import { abbauKosten, aktivierungsKosten, aktiviereTalent, anwenden, baueAb, kannZurueck, METHODEN, mitIds, plan, postenInfo, setzeSE, tage, zuruecknehmenId, zuruecknehmenLetzte, ZUKAUF_NAMEN, type PostenArt, type ZukaufName } from '../lib/steigerung'
+import { abbauKosten, aktivierungsKosten, aktiviereTalent, anwenden, baueAb, kannZurueck, korrigiereKonto, METHODEN, mitIds, plan, postenInfo, setzeSE, tage, traegeSfNach, zuruecknehmenId, zuruecknehmenLetzte, ZUKAUF_NAMEN, type PostenArt, type ZukaufName } from '../lib/steigerung'
+import { schlageVor, type Vorschlag, type Ziel } from '../lib/vorschlag'
+import { erwartung, modellAusEintrag } from '../lib/schadenmodell'
+import { gleicherZauber } from '../lib/regeln'
+import { lerneZauber } from '../lib/steigern'
+import { abgeleitet, normProbe } from '../lib/calc'
 import { patch, type P } from './props'
 
 const key = (a: PostenArt, n: string) => `${a}:${n}`
@@ -11,7 +16,7 @@ function herunterladen(name: string, inhalt: string, typ: string) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([inhalt], { type: typ })); a.download = name; a.click(); URL.revokeObjectURL(a.href)
 }
 
-export default function Steigern({ s, setS }: P) {
+export default function Steigern({ s, setS, regeln }: P) {
   const h = s.held
   const [ziele, setZiele] = useState<Record<string, number>>({})
   const [akt, setAkt] = useState(''), [aktSE, setAktSE] = useState(false)
@@ -20,6 +25,23 @@ export default function Steigern({ s, setS }: P) {
   const [nForm, setNForm] = useState<{ art: 'nachteil' | 'schlecht'; name: string; gp: number; wert: number }>({ art: 'schlecht', name: '', gp: 1, wert: 1 })
   const [kForm, setKForm] = useState<{ name: string; art: 'ritual' | 'liturgie'; leit: Attr; taw: number; skt: SktCol }>({ name: '', art: 'ritual', leit: 'KL', taw: 3, skt: 'E' })
   const [selbst, setSelbst] = useState(false)
+  // AP-Konto, SF nachtragen
+  const [kFrei, setKFrei] = useState<string>(''), [kEing, setKEing] = useState<string>(''), [kGrund, setKGrund] = useState('')
+  const [sfName, setSfName] = useState(''), [sfNotiz, setSfNotiz] = useState('')
+  // Vorschlag und Vergleich
+  const [budget, setBudget] = useState<number | ''>(''), [gew, setGew] = useState<Record<Ziel, number>>({ schaden: 50, asp: 50, vielseitigkeit: 0 }), [evalRs, setEvalRs] = useState(0)
+  const [vorschlag, setVorschlag] = useState<Vorschlag | null>(null)
+  const vergleich = useMemo(() => {
+    if (!regeln) return []
+    return h.zauber.flatMap(z => {
+      const e = regeln.zauber.find(x => gleicherZauber(z.name, x)); const m = e && modellAusEintrag(e)
+      if (!e || !m) return []
+      const w = z.probe.map(p => h.eigenschaften[normProbe(p) as Attr]?.aktuell ?? 10)
+      if (!m.vergleich) return []
+      const asp = abgeleitet(h).AsP
+      return [{ z, m, e0: erwartung(m, w, z.zfw, 0, 0, asp), e3: erwartung(m, w, z.zfw, 3, 0, asp), e6: erwartung(m, w, z.zfw, 6, 0, asp) }]
+    })
+  }, [regeln, h])
 
   const zeilen = useMemo(() => {
     const z: { art: PostenArt; name: string; titel: string; gruppe: string }[] = []
@@ -170,6 +192,61 @@ export default function Steigern({ s, setS }: P) {
           {nForm.art === 'schlecht' && <label>Wert <input type="number" value={nForm.wert} onChange={e => setNForm({ ...nForm, wert: Number(e.target.value) })} /></label>}
           <button disabled={!nForm.name.trim()} onClick={() => { const e: Abbaubar = nForm.art === 'schlecht' ? { name: nForm.name.trim(), gp: nForm.gp, wert: nForm.wert } : { name: nForm.name.trim(), gp: nForm.gp }
             patch(setS, nForm.art === 'schlecht' ? { schlechteEigenschaften: [...schlechte, e] } : { nachteile: [...nachteile, e] }); setNForm({ ...nForm, name: '' }) }}>+</button></div></div>
+
+      <div className="card"><h2>AP-Konto korrigieren</h2>
+        <p className="mut">Freies Guthaben und eingesetzte AP manuell setzen (mit Protokolleintrag). Aktuell: frei <b>{s.apFrei}</b>, eingesetzt <b>{s.apAusgegeben}</b>.</p>
+        <div className="row">
+          <label>Freies Guthaben <input type="number" placeholder={String(s.apFrei)} value={kFrei} onChange={e => setKFrei(e.target.value)} /></label>
+          <label>Eingesetzte AP <input type="number" placeholder={String(s.apAusgegeben)} value={kEing} onChange={e => setKEing(e.target.value)} /></label>
+          <input placeholder="Grund (optional)" value={kGrund} onChange={e => setKGrund(e.target.value)} />
+          <button disabled={kFrei === '' && kEing === ''} onClick={() => { setS(x => korrigiereKonto(x, kFrei === '' ? x.apFrei : Number(kFrei), kEing === '' ? x.apAusgegeben : Number(kEing), kGrund) ?? x); setKFrei(''); setKEing(''); setKGrund('') }}>Korrigieren</button>
+        </div></div>
+
+      <div className="card"><h2>SF nachtragen (bereits bezahlt)</h2>
+        <p className="mut">Trägt die SF ein und protokolliert sie, ohne AP abzuziehen.</p>
+        <div className="row">
+          <input list="sf-vorschlag" placeholder="SF-Name (z. B. Konzentrationsstärke)" value={sfName} onChange={e => setSfName(e.target.value)} />
+          <datalist id="sf-vorschlag">{(regeln?.sf ?? []).map(x => <option key={x.name} value={x.name} />)}</datalist>
+          <input placeholder="Notiz (z. B. 200 AP bezahlt)" value={sfNotiz} onChange={e => setSfNotiz(e.target.value)} />
+          <button disabled={!sfName.trim() || h.sf.some(x => x.toLowerCase() === sfName.trim().toLowerCase())} onClick={() => { setS(x => traegeSfNach(x, sfName, sfNotiz) ?? x); setSfName(''); setSfNotiz('') }}>Nachtragen</button>
+        </div></div>
+
+      <div className="card"><h2>Steigerungsvorschlag</h2>
+        <p className="mut">Gierige Auswahl nach Zuwachs pro AP innerhalb jedes Ziels, das Budget wird nach Gewichtung auf die Ziele verteilt. Schaden: Zuwachs des erwarteten Schadens pro Wirken (Fehlschläge zählen 0), nur mit Regeldaten bzw. Buchwerten. AsP: Zukauf. Vielseitigkeit: günstigste neue Zauber und Spezialtalente (Repräsentation/Mentor werden nicht geprüft).</p>
+        <div className="row">
+          <label>Budget (AP) <input type="number" placeholder={String(s.apFrei)} value={budget} onChange={e => setBudget(e.target.value === '' ? '' : Number(e.target.value))} /></label>
+          {(['schaden', 'asp', 'vielseitigkeit'] as Ziel[]).map(z => <label key={z}>{z === 'schaden' ? 'Schaden' : z === 'asp' ? 'AsP' : 'Vielseitigkeit'} % <input type="number" value={gew[z]} onChange={e => setGew({ ...gew, [z]: Number(e.target.value) })} /></label>)}
+          <label>Ziel-RS (Schaden) <input type="number" value={evalRs} onChange={e => setEvalRs(Number(e.target.value))} /></label>
+          <button className="on" onClick={() => setVorschlag(schlageVor(s, regeln ?? null, budget === '' ? s.apFrei : budget, gew, evalRs))}>Vorschlag berechnen</button>
+        </div>
+        {vorschlag && <>
+          <table><thead><tr><th>Ziel</th><th>Posten</th><th className="n">Von → Auf</th><th className="n">Kosten</th><th className="n">Effekt</th><th className="n">AP pro Effekt</th><th>Quelle / Hinweis</th><th /></tr></thead><tbody>
+            {vorschlag.zeilen.map((z, i) => <tr key={i}><td>{z.ziel === 'schaden' ? 'Schaden' : z.ziel === 'asp' ? 'AsP' : 'Vielseitigkeit'}</td><td>{z.name}</td>
+              <td className="n">{z.von !== undefined ? `${z.von} → ${z.bis}` : '–'}</td><td className="n">{z.kosten}</td>
+              <td className="n">+{z.effekt.toFixed(z.einheit === 'AsP' || z.einheit === 'neue Fähigkeit' ? 0 : 2)} {z.einheit}</td><td className="n">{z.apProEffekt.toFixed(1)}</td>
+              <td className="mut">{z.quelle === 'Vault' ? <b className="bad">⚠ Vault, bitte mit dem Buch abgleichen. </b> : z.quelle === 'Buch' ? 'Buch. ' : ''}{z.hinweis ?? ''}</td>
+              <td>{z.art === 'neuTalent' && <button disabled={z.kosten > s.apFrei} onClick={() => setS(x => aktiviereTalent(x, z.name) ?? x)}>aktivieren</button>}
+                {z.art === 'neuZauber' && (() => { const e = regeln?.zauber.find(x => x.name === z.name); return e ? <button disabled={z.kosten > s.apFrei} onClick={() => setS(x => lerneZauber(x, e, (e.komplexitaet as SktCol), false) ?? x)}>lernen</button> : null })()}</td></tr>)}
+          </tbody></table>
+          <p>Summe <b className="big">{vorschlag.summe}</b> AP · Restbudget {vorschlag.rest} AP · Restguthaben nach Übernahme <b className={s.apFrei - vorschlag.summe < 0 ? 'bad big' : 'big'}>{s.apFrei - vorschlag.summe}</b> AP</p>
+          {vorschlag.hinweise.map(t => <p key={t} className="mut">{t}</p>)}
+          <button disabled={!vorschlag.zeilen.some(z => z.art === 'zauber' || z.art === 'zukauf')} onClick={() => setZiele(x => ({ ...x, ...Object.fromEntries(vorschlag.zeilen.filter(z => z.art === 'zauber' || z.art === 'zukauf').map(z => [key(z.art === 'zauber' ? 'zauber' : 'zukauf', z.art === 'zauber' ? z.name : 'AsP'), z.bis!])) }))}>Steigerbare Posten als Plan übernehmen (oben prüfen und buchen)</button>
+        </>}
+      </div>
+
+      <div className="card"><h2>Schadenszauber-Vergleich</h2>
+        {!regeln ? <p className="mut">Regeldaten bzw. Korrekturen laden (Tab „Regeln“), damit die Zauberwerte vorliegen.</p> : <>
+          <p className="mut">Erwarteter Schaden pro gewürfeltem Wirken (Fehlschläge zählen 0), mit deinen aktuellen Eigenschaften, ZfW und AsP-Vorrat ({abgeleitet(h).AsP} AsP maximal: begrenzt Punkte und Würfel). Ignifaxius: Annahme so viele Würfel wie ZfW und AsP erlauben (AsP = TP). Fulminictus: 1 AsP je SP. Corpofrigo: SP(A) gehen auf die Ausdauer und sind mit LeP-Schaden nicht direkt vergleichbar. Ignisphaero: Schaden im Zentrum.</p>
+          <table><thead><tr><th>Zauber</th><th className="n">ZfW</th><th className="n">Erfolg</th><th className="n">Ø TaP*</th><th className="n">AsP-Kosten</th><th className="n">Ø Schaden RS 0</th><th className="n">RS 3</th><th className="n">RS 6</th><th className="n">AsP pro Schaden</th><th>Rüstung</th><th>Quelle</th></tr></thead><tbody>
+            {vergleich.map(({ z, m, e0, e3, e6 }) => <tr key={z.name}>
+              <td>{z.name}</td><td className="n">{z.zfw}</td><td className="n">{(e0.pErfolg * 100).toFixed(0)} %</td><td className="n">{e0.eTap.toFixed(1)}</td>
+              <td className="n">{e0.kosten.toFixed(1)}</td><td className="n"><b>{e0.schaden.toFixed(1)}</b>{m.art === 'AuP' ? ' SP(A)' : ''}</td><td className="n">{e3.schaden.toFixed(1)}</td><td className="n">{e6.schaden.toFixed(1)}</td>
+              <td className="n">{Number.isFinite(e0.asPProSchaden) ? e0.asPProSchaden.toFixed(2) : '–'}</td>
+              <td className="mut">{m.art === 'LeP' && !m.ignoriertRs ? `RS 6: −${((1 - e6.schaden / Math.max(e0.schaden, 1e-9)) * 100).toFixed(0)} %` : m.art === 'AuP' ? 'SP(A): keine Rüstung' : 'ignoriert Rüstung'}</td>
+              <td>{m.quelle === 'Buch' ? 'Buch' : <b className="bad" title="Nur Vault-Zusammenfassung">⚠ Vault, bitte mit dem Buch abgleichen</b>}</td></tr>)}
+          </tbody></table>
+          {!vergleich.length && <p className="mut">Keine Schadenszauber mit Regeldaten gefunden.</p>}</>}
+      </div>
 
       <div className="card"><h2>Steigerungsprotokoll</h2>
         <p className="mut">{s.log.length} Einträge · eingesetzt {nl} AP. Zurücknehmen geht nur für den jeweils letzten Eintrag eines Wertes (danach nichts mehr daran geändert).</p>
