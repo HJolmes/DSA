@@ -2,6 +2,14 @@
 
 Privates Web-Tool für einen DSA-4.1-Helden (Vite, React, TypeScript). Keine Server, keine Cloud: der Spielstand liegt im Browser (localStorage) und lässt sich als JSON exportieren/importieren.
 
+## Hinweis
+
+Inoffizielles Fan-Projekt für privates Spielen, nicht mit dem Rechteinhaber verbunden. „Das Schwarze Auge“ und zugehörige Namen gehören ihren Rechteinhabern.
+
+- Das Repository enthält **keine Buchtexte, Zaubertexte, Scans oder Heldenbögen**. Eigene Bögen, Korrekturen und Regeldaten bleiben im Browser des Nutzers (localStorage/IndexedDB) und liegen nicht im Repo.
+- Regeldaten (Zauber, Sonderfertigkeiten) lädt jeder Nutzer selbst aus einer von ihm gewählten Quelle oder aus Dateien aus dem eigenen Buch.
+- Im Code stehen nur Rechenregeln und Zahlentabellen (Steigerungskosten, Talentliste mit Proben). Sie wurden mit dem eigenen Regelwerk abgeglichen; Fehler bitte als Issue melden.
+
 ## Start
 
 ```bash
