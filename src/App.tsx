@@ -3,6 +3,8 @@ import type { Spielstand } from './lib/types'
 import { normalisieren, herunterladen } from './lib/storage'
 import { aktiverHeld, dupliziereHeld, fuegeHeldHinzu, heldKey, KEY_INDEX, ladeHeld, ladeIndex, loescheHeld, migriereAlt, setzeAktiv, speichereHeld, type Index, type StorageLike } from './lib/helden'
 import HeldenTab from './tabs/Helden'
+import Tour, { type TourEnde } from './tabs/Tour'
+import { markiereTourGesehen, schalteTourAus, schalteTourAn, schritteFuer, sollAutomatischStarten, tourAus } from './lib/tour'
 import { ausHeldenblatt } from './lib/heldenblatt'
 import { istRegeldaten } from './lib/regeln'
 import { neuerHeld } from './lib/neu'
@@ -38,6 +40,8 @@ export default function App() {
   const [aktivId, setAktivId] = useState<string | null>(boot.id)
   const [s, setS] = useState<Spielstand | null>(boot.stand)
   const [verwalten, setVerwalten] = useState(false)
+  const [tour, setTour] = useState<{ neu: boolean } | null>(null)
+  const tourPruefung = useRef(false)
   const gesichertMap = useRef<Record<string, string>>({})
   const sRef = useRef(s), aktivRef = useRef(aktivId)
   sRef.current = s; aktivRef.current = aktivId
@@ -47,6 +51,15 @@ export default function App() {
   const [neueVersion, setNeueVersion] = useState(false)
   useEffect(() => { const f = () => setNeueVersion(true); window.addEventListener('sw-update', f); return () => window.removeEventListener('sw-update', f) }, [])
   const [hinweise, setHinweise] = useState<string[]>([])
+  // Tour: beim ersten Öffnen eines Heldenbogens automatisch (außer „nicht mehr zeigen“)
+  useEffect(() => {
+    if (s && !tourPruefung.current) { tourPruefung.current = true; if (sollAutomatischStarten(LS, false)) setTour({ neu: false }) }
+  }, [s])
+  const tourEnde = (_art: TourEnde, nichtMehr: boolean) => {
+    markiereTourGesehen(LS)
+    if (nichtMehr) schalteTourAus(LS); else schalteTourAn(LS)
+    setTour(null); setTab('Bogen')
+  }
   const file = useRef<HTMLInputElement>(null)
   // Regeldaten: lokal gespeichert, bei Start automatisch aktualisiert (max. alle 12 h)
   const [regeln, setRegeln] = useState<Regeldaten | null>(null)
@@ -165,7 +178,7 @@ export default function App() {
         <p className="mut">Alle Daten bleiben in deinem Browser. Es wird nichts hochgeladen.</p>
         <div className="row">
           <button className="on" onClick={() => file.current?.click()}>Excel-Heldenblatt laden (.xlsx)</button>
-          <button onClick={() => { neuerEintrag(neuerHeld()); setEdit(true) }}>Neuen Helden anlegen</button>
+          <button onClick={() => { neuerEintrag(neuerHeld()); setEdit(true); if (sollAutomatischStarten(LS, true)) setTour({ neu: true }) }}>Neuen Helden anlegen</button>
         </div>
         <p className="mut">Das Excel-Heldenblatt ist das von heldenblatt.ch (Version 3.9x). Auch Tool-Exporte (.json) lassen sich laden.</p>
         {input}
@@ -179,27 +192,29 @@ export default function App() {
         {index.helden.length > 1
           ? <select value={aktivId ?? ''} onChange={e => wechselZu(e.target.value)} title="Held wechseln" style={{ fontWeight: 700, color: 'var(--acc)', maxWidth: 220 }}>{index.helden.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</select>
           : <h1>{s.held.name}</h1>}
-        <button className={verwalten ? 'on' : ''} onClick={() => setVerwalten(v => !v)} title="Helden verwalten und hinzufügen">Helden ({index.helden.length})</button>
-        <nav>{TABS.map(t => <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</nav>
+        <button data-tour="helden" className={verwalten ? 'on' : ''} onClick={() => setVerwalten(v => !v)} title="Helden verwalten und hinzufügen">Helden ({index.helden.length})</button>
+        <nav data-tour="tabs">{TABS.map(t => <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</nav>
         <span style={{ flex: 1 }} />
         <span className="mut">AP frei: <b>{s.apFrei}</b></span>
-        <button className={edit ? 'on' : ''} onClick={() => setEdit(e => !e)}>{edit ? 'Bearbeiten: an' : 'Bearbeiten'}</button>
+        <button data-tour="bearbeiten" className={edit ? 'on' : ''} onClick={() => setEdit(e => !e)}>{edit ? 'Bearbeiten: an' : 'Bearbeiten'}</button>
         <button onClick={() => { herunterladen(s); markiere(json) }}>Export</button>
+        <button onClick={() => { setVerwalten(false); setTour({ neu: false }) }} title="Geführte Tour durch den Heldenbogen">Tour</button>
         {input}
       </header>
+      {tour && <Tour schritte={schritteFuer(tour.neu)} onTab={setTab} onEnde={tourEnde} nichtMehrVorgabe={tourAus(LS)} />}
       <main>
         {verwalten && <HeldenTab helden={index.helden} aktiv={aktivId} st={LS}
           onOeffnen={id => { wechselZu(id); setVerwalten(false) }}
           onDuplizieren={id => { const n = dupliziereHeld(LS, id); if (n) { wechselZu(n); setVerwalten(false) } }}
           onLoeschen={id => { handleSpeichern(id, null); const i = loescheHeld(LS, id); if (id === aktivId) wechselZu(i.aktiv ?? null, false); else setIndex(i) }}
-          onExcel={() => file.current?.click()} onLaden={() => file.current?.click()} onNeu={() => { neuerEintrag(neuerHeld()); setEdit(true) }} onSchliessen={() => setVerwalten(false)} />}
+          onExcel={() => file.current?.click()} onLaden={() => file.current?.click()} onNeu={() => { neuerEintrag(neuerHeld()); setEdit(true); if (sollAutomatischStarten(LS, true)) setTour({ neu: true }) }} onSchliessen={() => setVerwalten(false)} />}
         {neueVersion && <div className="card row"><b>Neue Version verfügbar.</b><button className="on" onClick={() => location.reload()}>Jetzt neu laden</button><span className="mut">Dein Held bleibt gespeichert.</span></div>}
         {fehler && <p className="bad">{fehler}</p>}
         {hinweise.length > 0 && (
           <div className="card"><h2>Hinweise zum Import</h2>
             <ul>{hinweise.map(h => <li key={h}>{h}</li>)}</ul>
             <button onClick={() => setHinweise([])}>Ausblenden</button></div>)}
-        <div className={'card row ' + (ungesichert ? 'warn' : '')}>
+        <div data-tour="sicherung" className={'card row ' + (ungesichert ? 'warn' : '')}>
           <span>{ungesichert ? <b className="bad">● Nicht gesichert</b> : <b className="ok">✓ Gesichert{zeit ? ` (${zeit})` : ''}</b>}</span>
           <span className="mut">Browser-Speicher: automatisch. {handle && erlaubt ? `Datei „${handle.name}“: automatisch.` : 'Datei-Sicherung: aus.'}</span>
           <span style={{ flex: 1 }} />

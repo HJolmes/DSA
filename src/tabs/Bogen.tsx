@@ -32,7 +32,7 @@ export default function Bogen({ s, setS, edit, regeln }: P) {
             <td>{edit ? <input value={String(h[k] ?? '')} onChange={e => patch(setS, { [k]: e.target.value } as Partial<Held>)} /> : String(h[k] ?? '')}</td></tr>)}
           <tr><td className="mut">Sozialstatus</td><td>{edit ? <input type="number" value={h.sozialstatus} onChange={e => patch(setS, { sozialstatus: Number(e.target.value) })} /> : h.sozialstatus}</td></tr>
         </tbody></table></div>
-      <div className="card"><h2>Eigenschaften</h2>
+      <div className="card" data-tour="eigenschaften"><h2>Eigenschaften</h2>
         <table><thead><tr><th>Eigenschaft</th><th className="n">Wert</th><th className="n">Gen.</th><th className="n">Mod</th><th className="n">Max</th><th className="n">AP</th><th /></tr></thead><tbody>
           {ATTRS.map(k => { const e = h.eigenschaften[k]; const max = eigenschaftMax(e), kost = schrittKosten(EIGENSCHAFT_SKT, e.aktuell + 1); return (
             <tr key={k}><td>{ATTR_NAMES[k]} ({k})</td>
@@ -42,7 +42,7 @@ export default function Bogen({ s, setS, edit, regeln }: P) {
               <td><button disabled={e.aktuell >= max || kost > s.apFrei} onClick={() => setS(x => steigereEins(x, 'eigenschaft', k) ?? x)}>+1</button></td></tr>) })}
         </tbody></table>
         <p className="mut">AP frei: {s.apFrei}. Spalte H, Maximum 1,5 × Startwert (aufgerundet). <button disabled={!s.log.length} onClick={() => setS(zuruecknehmenLetzte)}>↶ Letzte Steigerung zurück</button></p></div>
-      <div className="card"><h2>Zustand</h2>
+      <div className="card" data-tour="zustand"><h2>Zustand</h2>
         <table><tbody>
           {bar('Lebensenergie', 'lep', a.LeP)}{bar('Ausdauer', 'aup', a.AuP)}{a.AsP > 0 && bar('Astralenergie', 'asp', a.AsP)}
           <tr><td>Wunden</td><td className="n big">{s.status.wunden}</td><td />

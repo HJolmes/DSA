@@ -36,7 +36,7 @@ export default function Zauber({ s, setS, edit, regeln }: P) {
         {detail.wirkung && <p>{detail.wirkung}</p>}
         {!!detail.varianten?.length && <><h3>Varianten</h3><ul>{detail.varianten.map(v => <li key={v.name}><b>{v.name}</b>{v.zuschlag ? ` (${v.zuschlag}${v.abZfW ? `; ab ZfW ${v.abZfW}` : ''})` : ''}{v.text ? `: ${v.text}` : ''}</li>)}</ul></>}
         <button onClick={() => setDetail(null)}>Schließen</button></div>}
-      <div className="card"><h2>Zauber</h2>
+      <div className="card" data-tour="zauber"><h2>Zauber</h2>
         <div className="row mut"><span>AP frei: <b>{s.apFrei}</b></span>
           <label title="Positiv = erschwert. Bei Proben mit +MR: Magieresistenz des Ziels eintragen.">Erschwernis / Ziel-MR <input type="number" value={mr} onChange={e => setMr(Number(e.target.value))} /></label></div>
         <table><thead><tr><th>Zauber</th><th>Probe (Eigenschaftswerte)</th><th>Merkmal</th><th>Kosten</th><th>Dauer</th><th>SKT</th><th className="n">ZfW</th><th className="n">Max</th><th className="n">AP</th><th /></tr></thead><tbody>

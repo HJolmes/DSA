@@ -16,7 +16,7 @@ export default function Regeln({ korr, setKorr, regeln, status, laden, entfernen
   const sf = regeln?.sf.filter(x => !lq || x.name.toLowerCase().includes(lq)).slice(0, 40) ?? []
   return (
     <>
-      <div className="card"><h2>Regeldaten</h2>
+      <div className="card" data-tour="regeln"><h2>Regeldaten</h2>
         <p>Zauber- und SF-Listen aus der DSA-Vault ({QUELLE.owner}/{QUELLE.repo}). Sie werden direkt von GitHub in deinen Browser geladen, nicht von uns verteilt. Es handelt sich um eine KI-Zusammenfassung der Regelwerke: im Zweifel gilt dein Buch.</p>
         {regeln ? <p>Stand: <b>{regeln.version.slice(0, 7)}</b>, geladen {new Date(regeln.geladen).toLocaleString('de-DE')} – {regeln.zauber.length} Zauber, {regeln.sf.length} Sonderfertigkeiten.</p> : <p className="bad">Keine Regeldaten geladen.</p>}
         {status && <p className="mut">{status}</p>}
