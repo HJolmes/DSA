@@ -10,6 +10,13 @@ const korr = (): Korrekturen => ({ typ: 'korrekturen', version: 1, erstellt: '',
   { name: 'Nur im Buch', probe: ['MU', 'KL', 'IN'], komplexitaet: 'C' },
 ] })
 
+describe('SF-Korrekturen', () => {
+  it('werden mit in den Bestand übernommen, auch ohne Zauber', () => {
+    const k: Korrekturen = { typ: 'korrekturen', version: 1, erstellt: '', zauber: [], sf: [{ name: 'Astrale Meditation', wirkung: 'Testtext', quelle: 'Buch S. 1' }] }
+    expect(zusammenfuehren(null, k)!.sfKorrekturen).toEqual(k.sf)
+    expect(zusammenfuehren(vault(), k)!.sfKorrekturen).toHaveLength(1)
+  })
+})
 describe('Korrekturen', () => {
   it('erkennt das Format', () => { expect(istKorrekturen(korr())).toBe(true); expect(istKorrekturen({})).toBe(false) })
   it('überschreibt feldweise, behält übrige Vault-Werte', () => {

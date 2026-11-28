@@ -64,6 +64,12 @@ export default function Bogen({ s, setS, edit, regeln }: P) {
         {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.nachteileText} onChange={e => patch(setS, { nachteileText: e.target.value })} /> : <p>{h.nachteileText}</p>}</div>
       <div className="card"><h2>Sonderfertigkeiten</h2>
         {h.sf.map(v => <span className="pill" key={v}>{v}{edit && <button onClick={() => patch(setS, { sf: h.sf.filter(x => x !== v) })}>×</button>}</span>)}
+        {(() => {
+          const gl = (a: string, b: string) => { const x = a.toLowerCase(), y = b.toLowerCase(); return x === y || x.startsWith(y + ' ') || y.startsWith(x + ' ') }
+          const PFLICHT = ['Konzentrationsstärke', 'Astrale Meditation']
+          const zeilen = h.sf.map(n => ({ n, k: regeln?.sfKorrekturen?.find(x => gl(x.name, n)) })).filter(x => x.k || PFLICHT.some(p => gl(p, x.n)))
+          return zeilen.length ? <div style={{ marginTop: 8 }}><b>Wirkung (nur Buchwerte)</b>{zeilen.map(({ n, k }) => <p key={n}><b>{n}:</b> {k ? <>{k.wirkung}{k.quelle && <small className="mut"> ({k.quelle})</small>}</> : <span className="bad">Buchwerte fehlen. Bitte die Buchseite zu dieser SF schicken, die Vault-Beschreibung wird bewusst nicht gezeigt.</span>}</p>)}</div> : null
+        })()}
         <details style={{ marginTop: 8 }}><summary>SF kaufen</summary><SfKauf s={s} setS={setS} regeln={regeln} /></details>
         {edit && <div className="row"><input value={neuSf} onChange={e => setNeuSf(e.target.value)} placeholder="SF hinzufügen" />
           <button disabled={!neuSf.trim()} onClick={() => { patch(setS, { sf: [...h.sf, neuSf.trim()] }); setNeuSf('') }}>+</button></div>}</div>

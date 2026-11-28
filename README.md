@@ -58,6 +58,14 @@ Zauberwerte aus dem eigenen Buch (Datei `dsa41-korrekturen.json`, Typ `korrektur
 - **Zeitaufwand** (1 ZE pro AP, Zauber ½, SF AP/5, höchstens 4 ZE/Tag) wird nur angezeigt.
 - Mit ⚠ markierte Regeln stammen aus den Regeldaten (Vault), nicht aus dem eigenen Buch: bitte abgleichen. Aus dem Excel-Blatt bestätigt sind Steigerungstabelle, Zukauf-Spalten und -Höchstwerte sowie die Aktivierung (Faktor × 5).
 
+### Weitere Funktionen im Tab „Steigern“
+
+- **SF nachtragen:** SF eintragen und protokollieren, ohne AP abzuziehen (bereits bezahlt).
+- **AP-Konto korrigieren:** freies Guthaben und eingesetzte AP manuell setzen, mit Protokolleintrag (rückgängig nur als jüngster Eintrag).
+- **Steigerungsvorschlag:** Budget und Gewichtung auf die Ziele Schaden, AsP, Vielseitigkeit; gierige Auswahl nach Zuwachs pro AP, mit Kosten, Summe, Restguthaben und Kosten pro Effekt. Schaden = Zuwachs des erwarteten Schadens pro Wirken (Fehlschläge zählen 0, begrenzt durch den AsP-Vorrat); „Vielseitigkeit“ nennt die günstigsten neuen Zauber/Spezialtalente (Repräsentation und Mentor werden nicht geprüft). Steigerbare Posten lassen sich als Plan übernehmen.
+- **Schadenszauber-Vergleich:** AsP-Kosten, erwarteter Schaden (RS 0/3/6), AsP pro Schaden und Rüstungseinfluss. Es zählen nur Buchwerte aus den Korrekturen; reine Vault-Werte sind als „⚠ Vault, bitte mit dem Buch abgleichen“ markiert. Zauber mit `vergleich: false` in der Schadensregel (z. B. Respondami) erscheinen nicht.
+- **SF-Wirkung:** wird nur gezeigt, wenn Buchwerte vorliegen (Korrekturen-Datei, Feld `sf`: `{ name, wirkung, quelle }`). Für Konzentrationsstärke und Astrale Meditation fragt das Tool sonst nach der Buchseite.
+
 ## Bekannte Lücken
 
 - Liturgien, Ausrüstungsverwaltung, fremde Repräsentationen, Zweitstudium und Lehr-/Geldkosten fehlen.
