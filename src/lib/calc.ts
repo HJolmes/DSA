@@ -29,8 +29,9 @@ export function abgeleitet(h: Held): Abgeleitet {
     const x = h.abgeleitet[k]
     return typeof x === 'object' ? x.mod : 0
   }
+  const z = h.zukauf ?? { LeP: 0, AuP: 0, AsP: 0, MR: 0 }
   return {
-    LeP: b.LeP + m('LeP'), AuP: b.AuP + m('AuP'), AsP: b.AsP + m('AsP'), MR: b.MR + m('MR'),
+    LeP: b.LeP + m('LeP') + z.LeP, AuP: b.AuP + m('AuP') + z.AuP, AsP: b.AsP + m('AsP') + z.AsP, MR: b.MR + m('MR') + z.MR,
     INI: b.INI + m('INI'), ATB: b.ATB + m('AT'), PAB: b.PAB + m('PA'), FKB: b.FKB + m('FK'),
     Wundschwelle: typeof h.abgeleitet.Wundschwelle === 'number' ? h.abgeleitet.Wundschwelle : b.Wundschwelle,
   }
@@ -50,8 +51,10 @@ export function beAbzug(expr: string | null | undefined, be: number): number {
 
 /** Kosten für die Steigerung auf `ziel` (pro Schritt) laut Steigerungstabelle. */
 export function schrittKosten(col: SktCol, ziel: number): number {
-  const row = SKT_TABELLE[String(Math.max(0, Math.min(ziel, 31)))]
-  return row[SKT_COLS.indexOf(col)]
+  const i = SKT_COLS.indexOf(col)
+  // Aktivierung („Akt.“) und Zeilen ≤ 0: Faktor × 5
+  if (ziel <= 0) return SKT_TABELLE['0'][i] * 5
+  return SKT_TABELLE[String(Math.min(ziel, 31))][i]
 }
 export function steigerKosten(col: SktCol, von: number, bis: number): number {
   let k = 0

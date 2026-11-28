@@ -1,0 +1,184 @@
+import { useMemo, useState } from 'react'
+import { ATTRS, ATTR_NAMES, type Abbaubar, type Attr, type Lernmethode, type SktCol } from '../lib/types'
+import { SKT_COLS } from '../lib/skt'
+import { STANDARD_TALENTE } from '../lib/standard'
+import { abbauKosten, aktivierungsKosten, aktiviereTalent, anwenden, baueAb, kannZurueck, METHODEN, mitIds, plan, postenInfo, setzeSE, tage, zuruecknehmenId, zuruecknehmenLetzte, ZUKAUF_NAMEN, type PostenArt, type ZukaufName } from '../lib/steigerung'
+import { patch, type P } from './props'
+
+const key = (a: PostenArt, n: string) => `${a}:${n}`
+const WARN = <span className="pill" title="Aus Excel-Blatt/Vault, nicht aus deinem Buch bestätigt">⚠ abgleichen</span>
+function herunterladen(name: string, inhalt: string, typ: string) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([inhalt], { type: typ })); a.download = name; a.click(); URL.revokeObjectURL(a.href)
+}
+
+export default function Steigern({ s, setS }: P) {
+  const h = s.held
+  const [ziele, setZiele] = useState<Record<string, number>>({})
+  const [akt, setAkt] = useState(''), [aktSE, setAktSE] = useState(false)
+  const [apAdd, setApAdd] = useState(0)
+  const [begForm, setBegForm] = useState({ was: 'begabung' as 'begabung' | 'unfaehig', typ: 'talente', name: '' })
+  const [nForm, setNForm] = useState<{ art: 'nachteil' | 'schlecht'; name: string; gp: number; wert: number }>({ art: 'schlecht', name: '', gp: 1, wert: 1 })
+  const [kForm, setKForm] = useState<{ name: string; art: 'ritual' | 'liturgie'; leit: Attr; taw: number; skt: SktCol }>({ name: '', art: 'ritual', leit: 'KL', taw: 3, skt: 'E' })
+  const [selbst, setSelbst] = useState(false)
+
+  const zeilen = useMemo(() => {
+    const z: { art: PostenArt; name: string; titel: string; gruppe: string }[] = []
+    ATTRS.forEach(a => z.push({ art: 'eigenschaft', name: a, titel: `${ATTR_NAMES[a]} (${a})`, gruppe: 'Eigenschaften' }))
+    ;(['LeP', 'AuP', 'AsP', 'MR'] as ZukaufName[]).forEach(k => { if (postenInfo(s, 'zukauf', k)?.max) z.push({ art: 'zukauf', name: k, titel: ZUKAUF_NAMEN[k], gruppe: 'Zukäufe' }) })
+    h.talente.forEach(t => z.push({ art: 'talent', name: t.name, titel: t.name, gruppe: 'Talente' }))
+    h.sprachen.forEach(t => z.push({ art: 'sprache', name: t.name, titel: t.name, gruppe: 'Sprachen & Schriften' }))
+    h.kampftalente.forEach(t => z.push({ art: 'kampf', name: t.name, titel: t.name, gruppe: 'Kampftalente' }))
+    h.zauber.forEach(t => z.push({ art: 'zauber', name: t.name, titel: t.name, gruppe: 'Zauber' }))
+    ;(h.kenntnisse ?? []).forEach(t => z.push({ art: 'kenntnis', name: t.name, titel: `${t.name} (${t.art === 'ritual' ? 'Ritualkenntnis' : 'Liturgiekenntnis'})`, gruppe: 'Kenntnisse' }))
+    return z
+  }, [s, h])
+
+  const geplant = zeilen.map(z => ({ z, p: ziele[key(z.art, z.name)] !== undefined ? plan(s, z.art, z.name, ziele[key(z.art, z.name)]) : null })).filter(x => x.p && !x.p.fehler)
+  const summe = geplant.reduce((a, x) => a + x.p!.summe, 0)
+  const ze = geplant.reduce((a, x) => a + x.p!.ze, 0)
+  const uebernehmen = () => {
+    setS(st => geplant.reduce<typeof st>((acc, x) => anwenden(acc, x.z.art, x.z.name, ziele[key(x.z.art, x.z.name)]) ?? acc, st))
+    setZiele({})
+  }
+  const setSkt = (art: PostenArt, name: string, col: SktCol) => {
+    if (art === 'talent') patch(setS, { talente: h.talente.map(t => (t.name === name ? { ...t, skt: col } : t)) })
+    if (art === 'sprache') patch(setS, { sprachen: h.sprachen.map(t => (t.name === name ? { ...t, skt: col } : t)) })
+  }
+  const gruppen = [...new Set(zeilen.map(z => z.gruppe))]
+  const log = mitIds(s.log).slice().reverse()
+  const nl = s.log.length ? s.log.reduce((a, e) => a + e.ap, 0) : 0
+
+  const addBeg = () => {
+    const n = begForm.name.trim(); if (!n) return
+    const b = h.begabungen ?? { talente: [], gruppen: [], zauber: [], merkmale: [] }
+    const u = h.unfaehigkeiten ?? { talente: [], gruppen: [], merkmale: [] }
+    if (begForm.was === 'begabung') patch(setS, { begabungen: { ...b, [begForm.typ]: [...(b as unknown as Record<string, string[]>)[begForm.typ], n] } })
+    else patch(setS, { unfaehigkeiten: { ...u, [begForm.typ]: [...(u as unknown as Record<string, string[]>)[begForm.typ], n] } })
+    setBegForm({ ...begForm, name: '' })
+  }
+  const delBeg = (was: 'begabungen' | 'unfaehigkeiten', typ: string, n: string) => {
+    const o = (h[was] ?? {}) as Record<string, string[]>
+    patch(setS, { [was]: { ...o, [typ]: (o[typ] ?? []).filter(x => x !== n) } } as never)
+  }
+  const nachteile = h.nachteile ?? [], schlechte = h.schlechteEigenschaften ?? []
+  const ausText = () => {
+    const bekannt = new Set(schlechte.map(x => x.name.toLowerCase()))
+    const neu: Abbaubar[] = []
+    for (const m of h.nachteileText.matchAll(/([A-ZÄÖÜ][A-Za-zäöüß]+(?: [A-Za-zäöüß]+)?) (\d{1,2})(?!\d| D\b)/g)) {
+      if (/schulden|verpflichtung/i.test(m[1]) || bekannt.has(m[1].toLowerCase())) continue
+      bekannt.add(m[1].toLowerCase()); neu.push({ name: m[1], wert: Number(m[2]), gp: 0 })
+    }
+    if (neu.length) patch(setS, { schlechteEigenschaften: [...schlechte, ...neu] })
+  }
+
+  return (
+    <>
+      <div className="card"><h2>Steigern</h2>
+        <div className="row">
+          <span>AP frei: <b className="big">{s.apFrei}</b></span>
+          <label>AP gutschreiben <input type="number" value={apAdd} onChange={e => setApAdd(Number(e.target.value))} /></label>
+          <button disabled={!apAdd} onClick={() => { setS(x => ({ ...x, apFrei: x.apFrei + apAdd })); setApAdd(0) }}>+ AP</button>
+          <label>Lernmethode <select value={s.lernmethode ?? 'normal'} onChange={e => setS(x => ({ ...x, lernmethode: e.target.value as Lernmethode }))}>
+            {(Object.keys(METHODEN) as Lernmethode[]).map(m => <option key={m} value={m}>{METHODEN[m]}</option>)}</select></label>
+          {(s.lernmethode ?? 'normal') !== 'normal' && WARN}
+          <button disabled={!s.log.length} onClick={() => setS(zuruecknehmenLetzte)}>↶ Letzte Steigerung zurück</button>
+        </div>
+        <p className="mut">Gilt für Talente, Sprachen, Kampftalente und Zauber, nicht für Eigenschaften und Zukäufe. Aus dem Excel-Blatt bestätigt: Steigerungstabelle, Zukauf-Spalten (LeP H, AuP E, AsP G, MR H) und Höchstwerte, Aktivierung = Faktor × 5. {WARN} Alles andere (Lehrmeister, Selbststudium, Begabung, Unfähigkeit, SE, Zeitaufwand) stammt aus der Vault: bitte mit deinem Buch abgleichen. Zeit: 1 ZE pro AP (Zauber ½), höchstens {4} ZE pro Tag, nur zur Information.</p>
+      </div>
+
+      {gruppen.map(g => (
+        <div className="card" key={g}><h2>{g}{['Eigenschaften', 'Zukäufe'].includes(g) ? '' : <> {WARN}</>}</h2>
+          <table><thead><tr><th>Wert</th><th className="n">Aktuell</th><th className="n">Max</th><th>Spalte</th><th className="n">+1 kostet</th><th title="Spezielle Erfahrung">SE</th><th className="n">Ziel</th><th className="n">Kosten</th><th className="n">ZE</th><th /></tr></thead><tbody>
+            {zeilen.filter(z => z.gruppe === g).map(z => {
+              const info = postenInfo(s, z.art, z.name)!
+              const n1 = plan(s, z.art, z.name, info.wert + 1)
+              const k = key(z.art, z.name), ziel = ziele[k]
+              const pl = ziel !== undefined ? plan(s, z.art, z.name, ziel) : null
+              const sp = n1.schritte[0]
+              const sePost = (['talent', 'zauber', 'kampf', 'sprache'] as PostenArt[]).includes(z.art)
+              return (
+                <tr key={k}>
+                  <td>{z.titel}{info.begabt && <span className="pill" title="Begabung: eine Spalte billiger, Maximum +5">Begabung</span>}{info.unfaehig && <span className="pill" title="Unfähigkeit: eine Spalte teurer">Unfähigkeit</span>}</td>
+                  <td className="n big">{info.wert}</td>
+                  <td className="n mut" title={info.maxHinweis}>{info.max ?? '–'}</td>
+                  <td>{info.basis ? <span title={sp?.teile?.join(' · ') ?? ''}>{sp?.spalte ?? info.basis}</span>
+                    : <select value="" onChange={e => setSkt(z.art, z.name, e.target.value as SktCol)}><option value="">wählen</option>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</select>}</td>
+                  <td className="n">{n1.fehler ? <span className="mut" title={n1.fehler}>–</span> : n1.summe}</td>
+                  <td>{sePost && <input type="checkbox" checked={info.se} title="Spezielle Erfahrung: nächste Steigerung eine Spalte billiger, danach verbraucht" onChange={e => setS(x => setzeSE(x, z.art as 'talent', z.name, e.target.checked))} />}</td>
+                  <td className="n"><input type="number" placeholder={String(info.wert + 1)} value={ziel ?? ''} onChange={e => { const v = e.target.value; setZiele(x => { const { [k]: _o, ...r } = x; return v === '' ? r : { ...r, [k]: Number(v) } }) }} /></td>
+                  <td className="n">{pl ? (pl.fehler ? <span className="bad" title={pl.fehler}>!</span> : <b>{pl.summe}</b>) : ''}</td>
+                  <td className="n mut">{pl && !pl.fehler ? Math.ceil(pl.ze) : ''}</td>
+                  <td>{pl && !pl.fehler && <button disabled={pl.summe > s.apFrei} onClick={() => { setS(x => anwenden(x, z.art, z.name, ziel) ?? x); setZiele(x => { const { [k]: _o, ...r } = x; return r }) }}>übernehmen</button>}
+                    {pl?.fehler && <small className="bad">{pl.fehler}</small>}</td>
+                </tr>)
+            })}
+          </tbody></table></div>))}
+
+      <div className="card"><h2>Steigerungsplan</h2>
+        <p>{geplant.length} Wert{geplant.length === 1 ? '' : 'e'} geplant · Gesamtkosten <b className="big">{summe}</b> AP · Restguthaben <b className={s.apFrei - summe < 0 ? 'bad big' : 'big'}>{s.apFrei - summe}</b> AP · Zeit ≈ {Math.ceil(ze)} ZE (≈ {tage(ze)} Tage bei 4 ZE/Tag) {WARN}</p>
+        <div className="row"><button className="on" disabled={!geplant.length || summe > s.apFrei} onClick={uebernehmen}>Plan übernehmen</button>
+          <button disabled={!Object.keys(ziele).length} onClick={() => setZiele({})}>Plan leeren</button></div>
+        <p className="mut">Zielwerte in der Spalte „Ziel“ eintragen. Jeder Wert wird in einem Protokolleintrag gebucht und kann einzeln zurückgenommen werden.</p></div>
+
+      <div className="card"><h2>Spezialtalent aktivieren {WARN}</h2>
+        <div className="row">
+          <select value={akt} onChange={e => setAkt(e.target.value)}><option value="">Talent wählen …</option>
+            {STANDARD_TALENTE.filter(v => v.typ === 'S' && !h.talente.some(t => t.name === v.name)).map(v => <option key={v.name} value={v.name}>{v.group}: {v.name}</option>)}</select>
+          <label><input type="checkbox" checked={aktSE} onChange={e => setAktSE(e.target.checked)} /> mit SE (eine Spalte billiger)</label>
+          {akt && (() => { const k = aktivierungsKosten(s, akt, aktSE); return k ? <><span>Kosten: <b>{k.kosten}</b> AP (Spalte {k.spalte}, Zeile „Akt.“)</span>
+            <button disabled={k.kosten > s.apFrei} onClick={() => { setS(x => aktiviereTalent(x, akt, aktSE) ?? x); setAkt('') }}>Aktivieren</button></> : null })()}
+        </div></div>
+
+      <div className="card"><h2>Begabung & Unfähigkeit {WARN}</h2>
+        <p className="mut">Wirken automatisch auf alle betroffenen Werte: Begabung −1 Spalte und Maximum +5, Unfähigkeit +1 Spalte (Zauber mit Unfähigkeit für ein Merkmal: Maximum = schlechteste Probeneigenschaft). Merkmale werden an den ersten vier Buchstaben erkannt.</p>
+        {(['begabungen', 'unfaehigkeiten'] as const).map(w => (
+          <div key={w}><b>{w === 'begabungen' ? 'Begabungen' : 'Unfähigkeiten'}:</b>{' '}
+            {Object.entries((h[w] ?? {}) as Record<string, string[]>).flatMap(([typ, l]) => l.map(n => <span className="pill" key={typ + n}>{typ === 'gruppen' ? 'Talentgruppe' : typ === 'merkmale' ? 'Merkmal' : typ === 'zauber' ? 'Zauber' : 'Talent'}: {n} <button onClick={() => delBeg(w, typ, n)}>×</button></span>))}
+            {!Object.values((h[w] ?? {}) as Record<string, string[]>).some(l => l.length) && <span className="mut">keine</span>}</div>))}
+        <div className="row" style={{ marginTop: 8 }}>
+          <select value={begForm.was} onChange={e => setBegForm({ ...begForm, was: e.target.value as 'begabung' })}><option value="begabung">Begabung</option><option value="unfaehig">Unfähigkeit</option></select>
+          <select value={begForm.typ} onChange={e => setBegForm({ ...begForm, typ: e.target.value })}><option value="talente">Talent</option><option value="gruppen">Talentgruppe</option><option value="merkmale">Merkmal</option>{begForm.was === 'begabung' && <option value="zauber">Zauber</option>}</select>
+          <input list="beg-vorschlag" placeholder="Name (z. B. Schaden, Sprachen, Klettern)" value={begForm.name} onChange={e => setBegForm({ ...begForm, name: e.target.value })} />
+          <datalist id="beg-vorschlag">{[...h.talente.map(t => t.name), 'Körperlich', 'Gesellschaft', 'Natur', 'Wissen', 'Handwerk', 'Sprachen', 'Kampf', ...h.zauber.map(z => z.name)].map(n => <option key={n} value={n} />)}</datalist>
+          <button disabled={!begForm.name.trim()} onClick={addBeg}>+</button></div></div>
+
+      <div className="card"><h2>Ritual- und Liturgiekenntnis {WARN}</h2>
+        <p className="mut">Ritualkenntnis: Spalte E (Alchimisten/Scharlatane D), Maximum Leiteigenschaft +3. Liturgiekenntnis: Spalte F, Maximum IN +3. Steigern in der Tabelle oben („Kenntnisse“).</p>
+        <div className="row">
+          <input placeholder="Name (z. B. Ritualkenntnis Gildenmagie)" value={kForm.name} onChange={e => setKForm({ ...kForm, name: e.target.value })} />
+          <select value={kForm.art} onChange={e => setKForm({ ...kForm, art: e.target.value as 'ritual', skt: e.target.value === 'ritual' ? 'E' : 'F' })}><option value="ritual">Ritualkenntnis</option><option value="liturgie">Liturgiekenntnis</option></select>
+          {kForm.art === 'ritual' && <label>Leiteigenschaft <select value={kForm.leit} onChange={e => setKForm({ ...kForm, leit: e.target.value as Attr })}>{ATTRS.map(a => <option key={a}>{a}</option>)}</select></label>}
+          <label>TaW <input type="number" value={kForm.taw} onChange={e => setKForm({ ...kForm, taw: Number(e.target.value) })} /></label>
+          <label>Spalte <select value={kForm.skt} onChange={e => setKForm({ ...kForm, skt: e.target.value as SktCol })}>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</select></label>
+          <button disabled={!kForm.name.trim()} onClick={() => { patch(setS, { kenntnisse: [...(h.kenntnisse ?? []), { name: kForm.name.trim(), art: kForm.art, taw: kForm.taw, skt: kForm.skt, leit: kForm.art === 'ritual' ? kForm.leit : undefined }] }); setKForm({ ...kForm, name: '' }) }}>+</button></div>
+        {(h.kenntnisse ?? []).map(k => <span className="pill" key={k.name}>{k.name} {k.taw} ({k.skt}) <button onClick={() => patch(setS, { kenntnisse: (h.kenntnisse ?? []).filter(x => x.name !== k.name) })}>×</button></span>)}</div>
+
+      <div className="card"><h2>Nachteile & schlechte Eigenschaften abbauen {WARN}</h2>
+        <p className="mut">Nachteil: 100 × GP-Wert in AP. Schlechte Eigenschaft: 50 × GP-Wert pro Punkt (Selbststudium 75 ×). Gesellschaftliche Nachteile (z. B. Gesucht, Schulden) sind nicht über AP abbaubar. Ob ein Abbau möglich ist, entscheidet der Meister. Den GP-Wert trägst du aus deinem Buch ein.</p>
+        <label><input type="checkbox" checked={selbst} onChange={e => setSelbst(e.target.checked)} /> Selbststudium (schlechte Eigenschaft 75 ×)</label>{' '}
+        <button onClick={ausText} title="Liest „Name Zahl“ aus dem Nachteile-Text des Bogens (GP musst du ergänzen)">Schlechte Eigenschaften aus Bogentext übernehmen</button>
+        <table><tbody>
+          {nachteile.map(x => <tr key={'n' + x.name}><td>{x.name} <small className="mut">Nachteil</small></td><td className="n"><input type="number" value={x.gp} onChange={e => patch(setS, { nachteile: nachteile.map(y => (y === x ? { ...y, gp: Number(e.target.value) } : y)) })} /> GP</td>
+            <td className="n">{abbauKosten('nachteil', x.gp)} AP</td><td><button disabled={x.gp <= 0 || abbauKosten('nachteil', x.gp) > s.apFrei} onClick={() => setS(st => baueAb(st, 'nachteil', x.name) ?? st)}>Abbauen</button></td></tr>)}
+          {schlechte.map(x => <tr key={'s' + x.name}><td>{x.name} <small className="mut">schlechte Eigenschaft</small> <b>{x.wert}</b></td><td className="n"><input type="number" value={x.gp} onChange={e => patch(setS, { schlechteEigenschaften: schlechte.map(y => (y === x ? { ...y, gp: Number(e.target.value) } : y)) })} /> GP/Punkt</td>
+            <td className="n">{abbauKosten('schlecht', x.gp, selbst)} AP</td><td><button disabled={x.gp <= 0 || abbauKosten('schlecht', x.gp, selbst) > s.apFrei} onClick={() => setS(st => baueAb(st, 'schlecht', x.name, selbst) ?? st)}>−1 abbauen</button></td></tr>)}
+        </tbody></table>
+        <div className="row">
+          <select value={nForm.art} onChange={e => setNForm({ ...nForm, art: e.target.value as 'nachteil' })}><option value="schlecht">Schlechte Eigenschaft</option><option value="nachteil">Nachteil</option></select>
+          <input placeholder="Name" value={nForm.name} onChange={e => setNForm({ ...nForm, name: e.target.value })} />
+          <label>GP <input type="number" value={nForm.gp} onChange={e => setNForm({ ...nForm, gp: Number(e.target.value) })} /></label>
+          {nForm.art === 'schlecht' && <label>Wert <input type="number" value={nForm.wert} onChange={e => setNForm({ ...nForm, wert: Number(e.target.value) })} /></label>}
+          <button disabled={!nForm.name.trim()} onClick={() => { const e: Abbaubar = nForm.art === 'schlecht' ? { name: nForm.name.trim(), gp: nForm.gp, wert: nForm.wert } : { name: nForm.name.trim(), gp: nForm.gp }
+            patch(setS, nForm.art === 'schlecht' ? { schlechteEigenschaften: [...schlechte, e] } : { nachteile: [...nachteile, e] }); setNForm({ ...nForm, name: '' }) }}>+</button></div></div>
+
+      <div className="card"><h2>Steigerungsprotokoll</h2>
+        <p className="mut">{s.log.length} Einträge · eingesetzt {nl} AP. Zurücknehmen geht nur für den jeweils letzten Eintrag eines Wertes (danach nichts mehr daran geändert).</p>
+        <div className="row"><button disabled={!log.length} onClick={() => herunterladen('steigerungsprotokoll.csv', 'Datum;Beschreibung;AP\n' + mitIds(s.log).map(e => `${e.t};${e.text.replace(/;/g, ',')};${e.ap}`).join('\n'), 'text/csv')}>Export CSV</button>
+          <button disabled={!log.length} onClick={() => herunterladen('steigerungsprotokoll.json', JSON.stringify(mitIds(s.log), null, 1), 'application/json')}>Export JSON</button></div>
+        <table><thead><tr><th>Datum</th><th>Eintrag</th><th className="n">AP</th><th /></tr></thead><tbody>
+          {log.map(e => <tr key={e.id}><td className="mut">{e.t ? new Date(e.t).toLocaleString('de-DE') : '–'}</td><td>{e.text}</td><td className="n">{e.ap}</td>
+            <td><button disabled={!kannZurueck(s, e.id!)} title={kannZurueck(s, e.id!) ? 'Diesen Eintrag zurücknehmen' : 'Erst spätere Änderungen an diesem Wert zurücknehmen'} onClick={() => setS(x => zuruecknehmenId(x, e.id!))}>↶</button></td></tr>)}
+        </tbody></table></div>
+    </>
+  )
+}

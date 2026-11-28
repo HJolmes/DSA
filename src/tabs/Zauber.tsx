@@ -1,12 +1,12 @@
 import { Fragment, useState } from 'react'
 import { maxWert, normProbe, schrittKosten, probe as wuerfle, type ProbeErgebnis } from '../lib/calc'
-import { steigere } from '../lib/steigern'
+import { effektiveSpalte, istBegabt, istUnfaehig, plan, steigereEins, zuruecknehmenLetzte } from '../lib/steigerung'
 import { Werte, ProbeInline, wertListe } from './ProbeUi'
 import { ATTRS, type Attr, type Zauber as Z } from '../lib/types'
 import { SKT_COLS } from '../lib/skt'
 import { patch, type P } from './props'
 import { gleicherZauber, type ZauberEintrag } from '../lib/regeln'
-import { lerneZauber, spalteLinks, zuruecknehmen } from '../lib/steigern'
+import { lerneZauber, spalteLinks } from '../lib/steigern'
 import SchadenBox, { type SchadenQuelle } from './SchadenBox'
 
 export default function Zauber({ s, setS, edit, regeln }: P) {
@@ -43,7 +43,8 @@ export default function Zauber({ s, setS, edit, regeln }: P) {
           {h.zauber.map(z => {
             const ent = regeln?.zauber.find(x => gleicherZauber(z.name, x))
             const kosten = ent?.kosten || z.kosten, dauer = ent?.dauer || z.dauer
-            const max = maxWert(h, z.probe), kost = schrittKosten(z.skt, z.zfw + 1)
+            const pl = plan(s, 'zauber', z.name, z.zfw + 1)
+            const max = pl.info?.max ?? maxWert(h, z.probe), kost = pl.fehler ? NaN : pl.summe
             const ersatz = eig[z.name] ?? 'KL'
             const offen = z.probe.some(p => !(normProbe(p) in h.eigenschaften))
             return (
@@ -53,8 +54,8 @@ export default function Zauber({ s, setS, edit, regeln }: P) {
                 <td><Werte h={h} probe={z.probe} ersatz={ersatz} />{ent?.probeZusatz && <b className="mut" title="Probe wird um den Wert des Ziels erschwert"> {ent.probeZusatz}</b>}
                   {offen && <select value={ersatz} onChange={e => setEig({ ...eig, [z.name]: e.target.value as Attr })} title="Eigenschaft für die Probe wählen">{ATTRS.map(a => <option key={a}>{a}</option>)}</select>}</td>
                 <td className="mut">{z.merkmal}</td><td className="mut">{kosten}</td><td className="mut">{dauer}</td>
-                <td>{z.skt}</td><td className="n big">{edit ? <input type="number" value={z.zfw} onChange={e => patch(setS, { zauber: h.zauber.map(y => y.name === z.name ? { ...y, zfw: Number(e.target.value) } : y) })} /> : z.zfw}</td><td className="n mut">{max}</td><td className="n">{kost}</td>
-                <td>{edit && <button onClick={() => patch(setS, { zauber: h.zauber.filter(y => y.name !== z.name) })}>×</button>}<button disabled={z.zfw >= max || kost > s.apFrei} onClick={() => setS(x => steigere(x, 'zauber', z.name, z.skt) ?? x)}>+1</button>{' '}
+                <td><span title={pl.schritte[0]?.teile?.join(' · ') ?? ''}>{pl.schritte[0]?.spalte ?? z.skt}{pl.info?.begabt && ' ★'}{pl.info?.unfaehig && ' ✗'}</span></td><td className="n big">{edit ? <input type="number" value={z.zfw} onChange={e => patch(setS, { zauber: h.zauber.map(y => y.name === z.name ? { ...y, zfw: Number(e.target.value) } : y) })} /> : z.zfw}</td><td className="n mut">{max}</td><td className="n">{Number.isNaN(kost) ? '–' : kost}</td>
+                <td>{edit && <button onClick={() => patch(setS, { zauber: h.zauber.filter(y => y.name !== z.name) })}>×</button>}<button disabled={!!pl.fehler || kost > s.apFrei} onClick={() => setS(x => steigereEins(x, 'zauber', z.name) ?? x)}>+1</button>{' '}
                   {(/Scha/i.test(z.merkmal) || regeln?.zauber.find(x => gleicherZauber(z.name, x))?.schaden) && <button title="Schaden würfeln" onClick={() => {
                     const e = regeln?.zauber.find(x => gleicherZauber(z.name, x))
                     const wirk = e?.wirkung ?? ''
@@ -88,16 +89,18 @@ export default function Zauber({ s, setS, edit, regeln }: P) {
           <label><input type="checkbox" checked={haus} onChange={e => setHaus(e.target.checked)} /> Hauszauber (−1 Spalte)</label>
           <label><input type="checkbox" checked={mk} onChange={e => setMk(e.target.checked)} /> Merkmalskenntnis (−1 Spalte)</label>
           <span className="mut">AP frei: {s.apFrei}</span>
-          <button disabled={!s.log.length} onClick={() => setS(zuruecknehmen)}>↶ Letzte Aktion zurück</button></div>
+          <button disabled={!s.log.length} onClick={() => setS(zuruecknehmenLetzte)}>↶ Letzte Aktion zurück</button></div>
         {suche.trim().length >= 2 && <table><thead><tr><th>Zauber</th><th>Probe</th><th>Kompl.</th><th>Spalte</th><th className="n">Aktivierung</th><th /></tr></thead><tbody>
           {regeln.zauber.filter(x => x.name.toLowerCase().includes(suche.trim().toLowerCase())).slice(0, 12).map(x => {
-            const col = spalteLinks(x.komplexitaet as never, (haus ? 1 : 0) + (mk ? 1 : 0)), kost = schrittKosten(col, 0)
+            const col = spalteLinks(x.komplexitaet as never, (haus ? 1 : 0) + (mk ? 1 : 0))
+            const fake = { name: x.name, merkmal: x.merkmale.join(', '), zfw: 0, skt: col, haus, probe: x.probe }
+            const eff = effektiveSpalte(col, { begabt: istBegabt(h, 'zauber', fake), unfaehig: istUnfaehig(h, 'zauber', fake), se: false, methode: 'normal', von: 0 }), kost = schrittKosten(eff.spalte, 0)
             const hat = h.zauber.some(y => gleicherZauber(y.name, x))
-            return <tr key={x.name}><td>{x.name}</td><td className="mut">{x.probe.join('/')}</td><td>{x.komplexitaet}</td><td>{col}</td><td className="n">{kost}</td>
+            return <tr key={x.name}><td>{x.name}</td><td className="mut">{x.probe.join('/')}</td><td>{x.komplexitaet}</td><td title={eff.teile.join(' · ')}>{eff.spalte}</td><td className="n">{kost}</td>
               <td><button disabled={hat || kost > s.apFrei || x.probe.length !== 3} onClick={() => setS(st => lerneZauber(st, x, col, haus) ?? st)}>{hat ? 'gelernt' : 'Lernen'}</button></td></tr>
           })}
         </tbody></table>}
-        <p className="mut">Probe und Komplexität stammen aus den Regeldaten. Sonstige Verbilligungen (z. B. Lehrmeister, Spezielle Erfahrung) bitte selbst berücksichtigen: im Bearbeiten-Modus lässt sich die Spalte ändern.</p></div>}
+        <p className="mut">Probe und Komplexität stammen aus den Regeldaten. Begabung/Unfähigkeit (Tab „Steigern“) wirken automatisch. Aktivierung = Faktor × 5. ⚠ Weitere Verbilligungen (Mentor, Lehrmeister) bitte selbst berücksichtigen und mit dem Buch abgleichen.</p></div>}
       {edit && <div className="card"><h2>Zauber hinzufügen</h2>
         <div className="row">
           <input placeholder="Name" value={neu.name} onChange={e => setNeu({ ...neu, name: e.target.value })} />

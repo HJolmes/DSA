@@ -7,12 +7,14 @@ export const ATTR_NAMES: Record<Attr, string> = {
 export type SktCol = 'A+' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H'
 
 export interface AttrVal { aktuell: number; gen: number; mod: number; zukauf: number }
-export interface Talent {
+/** Optionale Steigerungsmerkmale (alle Posten): SE = Spezielle Erfahrung, Begabung/Unfähigkeit pro Wert (zusätzlich zu den Listen am Helden). */
+export interface Merkmale { se?: boolean; begabt?: boolean; unfaehig?: boolean }
+export interface Talent extends Merkmale {
   group: string; name: string; probe: Attr[]; be: string | null; taw: number; skt: SktCol | null
 }
-export interface Sprache { name: string; komp: number | null; taw: number }
-export interface Kampftalent { name: string; skt: SktCol; be: string; taw: number; atPlus?: number }
-export interface Zauber {
+export interface Sprache extends Merkmale { name: string; komp: number | null; taw: number; skt?: SktCol | null }
+export interface Kampftalent extends Merkmale { name: string; skt: SktCol; be: string; taw: number; atPlus?: number }
+export interface Zauber extends Merkmale {
   name: string; zfw: number; skt: SktCol; haus: boolean; merkmal: string
   art?: string; probe: string[]; probeWerte?: string; dauer?: string; kosten?: string
   reichweite?: string; wirkungsdauer?: string
@@ -21,6 +23,13 @@ export interface Waffe {
   name: string; talent: string; tp: string; dk: string; at: number | null; pa: number | null
   wmAt: number; wmPa: number; ini: number; bf: string; tpkk?: string
 }
+export interface Zukauf { LeP: number; AuP: number; AsP: number; MR: number }
+export interface Begabungen { talente: string[]; gruppen: string[]; zauber: string[]; merkmale: string[] }
+export interface Unfaehigkeiten { talente: string[]; gruppen: string[]; merkmale: string[] }
+/** Ritual- oder Liturgiekenntnis (Spalte E, Alchimisten/Scharlatane D; Liturgiekenntnis F). */
+export interface Kenntnis { name: string; art: 'ritual' | 'liturgie'; taw: number; skt: SktCol; leit?: Attr }
+/** Nachteil (gp = GP-Wert) oder schlechte Eigenschaft (wert = aktueller Wert, gp = GP-Wert pro Punkt). */
+export interface Abbaubar { name: string; gp: number; wert?: number }
 export interface Held {
   name: string; spieler: string; rasse: string; kultur: string; profession: string
   geschlecht: string; tsatag: string; groesse: string; gewicht: string; haar: string; augen: string
@@ -34,15 +43,20 @@ export interface Held {
   geld: { D: number; S: number; H: number; K: number }
   ausruestung: string[]
   abgeleitet: Record<string, { bogen: number; mod: number } | number>
+  zukauf?: Zukauf; begabungen?: Begabungen; unfaehigkeiten?: Unfaehigkeiten
+  kenntnisse?: Kenntnis[]; nachteile?: Abbaubar[]; schlechteEigenschaften?: Abbaubar[]
 }
 export interface Status { lep: number; aup: number; asp: number; wunden: number }
-export type Art = 'talent' | 'zauber' | 'kampf' | 'eigenschaft' | 'sf' | 'zauberneu'
-export interface LogEntry { t: string; text: string; ap: number; art?: Art; name?: string }
+export type Art = 'talent' | 'zauber' | 'kampf' | 'eigenschaft' | 'sf' | 'zauberneu' | 'zukauf' | 'sprache' | 'kenntnis' | 'talentneu' | 'abbau'
+export type Lernmethode = 'normal' | 'lehrmeister' | 'selbst'
+/** Protokolleintrag. von/bis: Wertänderung; se: Spezielle Erfahrung wurde verbraucht; daten: Rückgängig-Information (z. B. entfernter Nachteil). */
+export interface LogEntry { id?: string; t: string; text: string; ap: number; art?: Art; name?: string; von?: number; bis?: number; se?: boolean; daten?: unknown }
 export interface Spielstand {
   version: 1
   held: Held
   apFrei: number
   apAusgegeben: number
+  lernmethode?: Lernmethode
   status: Status
   log: LogEntry[]
 }

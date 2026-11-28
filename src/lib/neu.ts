@@ -7,7 +7,7 @@ export function neuerHeld(name = 'Neuer Held'): Spielstand {
   const held: Held = {
     name, spieler: '', rasse: '', kultur: '', profession: '', geschlecht: '', tsatag: '', groesse: '', gewicht: '', haar: '', augen: '',
     sozialstatus: 0, eigenschaften, apGesamt: 0, vorteile: [], nachteileText: '',
-    talente: STANDARD_TALENTE.filter(t => t.group !== 'Handwerk').map(t => ({ ...t, taw: 0 })),
+    talente: STANDARD_TALENTE.filter(t => t.typ === 'B').map(({ typ: _t, ...t }) => ({ ...t, taw: 0 })),
     sprachen: [],
     kampftalente: STANDARD_KAMPFTALENTE.map(k => ({ name: k.name, skt: k.skt, be: k.be, taw: 0, atPlus: 0 })),
     zauber: [], sf: [], waffen: [], ruestung: { name: '–', rs: 0, be: 0, gewoehnung: 0 },

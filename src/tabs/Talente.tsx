@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import { SKT_COLS } from '../lib/skt'
 import { ATTRS, type Talent } from '../lib/types'
 import { beAbzug, maxWert, schrittKosten, probe as wuerfle, type ProbeErgebnis } from '../lib/calc'
-import { steigere, zuruecknehmen } from '../lib/steigern'
+import { plan, steigereEins, zuruecknehmenLetzte } from '../lib/steigerung'
 import { STANDARD_TALENTE } from '../lib/standard'
 import { patch, type P } from './props'
 import { Werte, ProbeInline } from './ProbeUi'
@@ -36,21 +36,22 @@ export default function Talente({ s, setS, edit }: P) {
         <span className="mut">ausgegeben seit Import: {s.apAusgegeben}</span>
         <label>eff. BE <input type="number" value={be} onChange={e => setBe(Number(e.target.value))} /></label>
         <label title="Positiv = erschwert, negativ = erleichtert">Erschwernis <input type="number" value={mod} onChange={e => setMod(Number(e.target.value))} /></label>
-        <button disabled={!s.log.length} onClick={() => setS(zuruecknehmen)}>↶ Letzte Steigerung zurück</button>
+        <button disabled={!s.log.length} onClick={() => setS(zuruecknehmenLetzte)}>↶ Letzte Steigerung zurück</button>
       </div>
       {gruppen.map(g => (
         <div className="card" key={g}><h2>{g}e Talente</h2>
           <table><thead><tr><th>Talent</th><th>Probe (Eigenschaftswerte)</th><th>eBE</th><th>SKT</th><th className="n">TaW</th><th className="n">Max</th><th className="n">Kosten</th><th /></tr></thead><tbody>
             {h.talente.filter(t => t.group === g).map(t => {
-              const max = maxWert(h, t.probe), kost = t.skt ? schrittKosten(t.skt, t.taw + 1) : null
+              const pl = plan(s, 'talent', t.name, t.taw + 1)
+              const max = pl.info?.max ?? maxWert(h, t.probe), kost = pl.fehler ? null : pl.summe
               const eff = t.taw - beAbzug(t.be, be)
               return (
                 <Fragment key={t.name}>
                 <tr>
                   <td>{t.name}</td><td><Werte h={h} probe={t.probe} /></td><td className="mut">{t.be ?? ''}</td>
-                  <td>{t.skt ?? <select value="" onChange={e => setS(x => ({ ...x, held: { ...x.held, talente: x.held.talente.map(y => y.name === t.name ? { ...y, skt: e.target.value as Talent['skt'] } : y) } }))}><option value="">?</option>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</select>}</td>
+                  <td>{t.skt ? <span title={pl.schritte[0]?.teile?.join(' · ') ?? ''}>{pl.schritte[0]?.spalte ?? t.skt}{pl.info?.begabt && ' ★'}{pl.info?.unfaehig && ' ✗'}</span> : <select value="" onChange={e => setS(x => ({ ...x, held: { ...x.held, talente: x.held.talente.map(y => y.name === t.name ? { ...y, skt: e.target.value as Talent['skt'] } : y) } }))}><option value="">?</option>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</select>}</td>
                   <td className="n big">{edit ? <input type="number" value={t.taw} onChange={e => patch(setS, { talente: h.talente.map(y => y.name === t.name ? { ...y, taw: Number(e.target.value) } : y) })} /> : t.taw}{eff !== t.taw && <small className="mut" title="TaW minus Behinderung"> (eff. {eff})</small>}</td><td className="n mut">{max}</td><td className="n">{kost ?? '–'}</td>
-                  <td>{edit && <button onClick={() => patch(setS, { talente: h.talente.filter(y => y.name !== t.name) })}>×</button>}<button disabled={!t.skt || t.taw >= max || kost! > s.apFrei} onClick={() => setS(x => steigere(x, 'talent', t.name, t.skt!) ?? x)}>+1</button>{' '}
+                  <td>{edit && <button onClick={() => patch(setS, { talente: h.talente.filter(y => y.name !== t.name) })}>×</button>}<button disabled={!t.skt || !!pl.fehler || kost! > s.apFrei} onClick={() => setS(x => steigereEins(x, 'talent', t.name) ?? x)}>+1</button>{' '}
                     <button onClick={() => w(t)}>🎲</button></td>
                 </tr>
                 {erg?.t === t.name && <tr><td colSpan={8} className="inl"><ProbeInline r={erg.r} titel={`${t.name} (${t.probe.join('/')})`} onClose={() => setErg(null)} /></td></tr>}
