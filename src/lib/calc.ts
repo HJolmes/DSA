@@ -59,8 +59,10 @@ export function steigerKosten(col: SktCol, von: number, bis: number): number {
   return k
 }
 /** Maximaler Talent-/Zauberwert: höchste Eigenschaft der Probe + 3 (DSA 4.1; mit Begabung + 5, hier nicht berücksichtigt). */
+/** Probe-Eintrag normalisieren: „GE+MR“ → „GE“, „eign“ bleibt unbekannt (frei wählbare Eigenschaft). */
+export const normProbe = (p: string): string => p.replace(/\+.*$/, '').replace(/\s/g, '').toUpperCase()
 export function maxWert(h: Held, probe: string[]): number {
-  const vals = probe.filter((p): p is Attr => p in h.eigenschaften).map(p => attr(h, p))
+  const vals = probe.map(normProbe).filter((p): p is Attr => p in h.eigenschaften).map(p => attr(h, p))
   return vals.length ? Math.max(...vals) + 3 : 99
 }
 
