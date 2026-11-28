@@ -1,13 +1,23 @@
-export interface Formel { n: number; s: number; add: number; zfp: boolean }
+/** zfp: 0 = ohne ZfP, 1 = plus ZfP, k > 1 = plus ZfP geteilt durch k (kaufmännisch gerundet, wie im Armatrutz-Beispiel der Regelwerke). */
+export interface Formel { n: number; s: number; add: number; zfp: number }
 
-/** Liest Schadensformeln wie „2W6+ZfP*“, „1W+1“ (W = W6), „3W6“, „1W+0“. */
+// Liest Schadensformeln wie 2W6+ZfP, 5W6+ZfP/2 (ZfP-Sterne), 1W+1 (W = W6), 1W6-2 oder nur ZfP.
 export function parseFormel(text: string): Formel | null {
-  const m = /(\d*)\s*W\s*(\d*)\s*(?:([+-])\s*(\d+|ZfP\*?))?/i.exec(text.replace(/,/g, ''))
-  if (!m || (!m[1] && !m[2] && !m[3])) return null
-  const zfp = !!m[4] && /^zfp/i.test(m[4])
-  return { n: m[1] ? Number(m[1]) : 1, s: m[2] ? Number(m[2]) : 6, add: !zfp && m[4] ? (m[3] === '-' ? -1 : 1) * Number(m[4]) : 0, zfp: zfp && m[3] !== '-' }
+  const t = text.replace(/,/g, '').replace(/[−–]/g, '-')
+  const zfpTeil = (s: string) => { const m = /ZfP\*?\s*(?:\/\s*(\d+))?/i.exec(s); return m ? (m[1] ? Number(m[1]) : 1) : 0 }
+  const m = /(\d*)\s*W\s*(\d*)\s*((?:[+-]\s*(?:\d+(?!\d*\s*W)|ZfP\*?(?:\s*\/\s*\d+)?))*)/i.exec(t)
+  if (m && (m[1] || m[2] || m[3])) {
+    const rest = m[3] ?? ''
+    const zfp = zfpTeil(rest)
+    const zahl = [...rest.replace(/ZfP\*?(\s*\/\s*\d+)?/gi, '').matchAll(/([+-])\s*(\d+)/g)].reduce((a, x) => a + (x[1] === '-' ? -1 : 1) * Number(x[2]), 0)
+    return { n: m[1] ? Number(m[1]) : 1, s: m[2] ? Number(m[2]) : 6, add: zahl, zfp }
+  }
+  if (/^\s*ZfP\*?/i.test(t)) return { n: 0, s: 6, add: 0, zfp: zfpTeil(t) }
+  return null
 }
-export const formelText = (f: Formel) => `${f.n}W${f.s}${f.add ? (f.add > 0 ? '+' : '') + f.add : ''}${f.zfp ? '+ZfP*' : ''}`
+export const zfpAnteil = (f: Formel, zfp: number) => (f.zfp ? Math.floor(zfp / f.zfp + 0.5) : 0)
+export const formelText = (f: Formel) =>
+  [f.n ? `${f.n}W${f.s}` : '', f.zfp ? `${f.n ? '+' : ''}ZfP*${f.zfp > 1 ? '/' + f.zfp : ''}` : '', f.add ? (f.add > 0 && (f.n || f.zfp) ? '+' : '') + f.add : ''].join('')
 
 export interface Wurf { wuerfe: number[]; summe: number }
 export function wuerfeln(n: number, s: number, rng: () => number = Math.random): Wurf {
@@ -25,7 +35,7 @@ export function parseTpKk(t?: string): [number, number] | null {
   return m ? [Number(m[1]), Number(m[2])] : null
 }
 
-/** Wunden: SP über Wundschwelle (KO/2) = 1 Wunde, über 2× = 2, … (Wundschwelle nach Waffe/Zustand ggf. angepasst). */
+/** Wunden: SP über Wundschwelle (KO/2) = 1 Wunde, über 2× = 2, … */
 export function wunden(sp: number, ws: number): number {
   return ws > 0 && sp > ws ? Math.floor((sp - 1) / ws) : 0
 }

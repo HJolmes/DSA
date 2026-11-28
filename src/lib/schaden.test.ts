@@ -1,13 +1,18 @@
 import { describe, it, expect } from 'vitest'
-import { parseFormel, formelText, tpKk, parseTpKk, wunden, nachRuestung, wuerfeln } from './schaden'
+import { zfpAnteil, parseFormel, formelText, tpKk, parseTpKk, wunden, nachRuestung, wuerfeln } from './schaden'
 describe('Schaden', () => {
   it('Formeln', () => {
-    expect(parseFormel('2W6 + ZfP*')).toEqual({ n: 2, s: 6, add: 0, zfp: true })
-    expect(parseFormel('1W+1')).toEqual({ n: 1, s: 6, add: 1, zfp: false })
+    expect(parseFormel('2W6 + ZfP*')).toEqual({ n: 2, s: 6, add: 0, zfp: 1 })
+    expect(parseFormel('5W6+ZfP*/2')).toEqual({ n: 5, s: 6, add: 0, zfp: 2 })
+    expect(parseFormel('1W6−2')).toEqual({ n: 1, s: 6, add: -2, zfp: 0 })
+    expect(parseFormel('ZfP*')).toEqual({ n: 0, s: 6, add: 0, zfp: 1 })
+    expect(zfpAnteil({ n: 5, s: 6, add: 0, zfp: 2 }, 5)).toBe(3)
+    expect(parseFormel('1W+1')).toEqual({ n: 1, s: 6, add: 1, zfp: 0 })
     expect(parseFormel('1W+0+1WFeuer')).toMatchObject({ n: 1, add: 0 })
-    expect(parseFormel('3W6')).toEqual({ n: 3, s: 6, add: 0, zfp: false })
+    expect(parseFormel('3W6')).toEqual({ n: 3, s: 6, add: 0, zfp: 0 })
     expect(parseFormel('kein Schaden')).toBeNull()
-    expect(formelText({ n: 2, s: 6, add: 3, zfp: false })).toBe('2W6+3')
+    expect(formelText({ n: 2, s: 6, add: 3, zfp: 0 })).toBe('2W6+3')
+    expect(formelText({ n: 5, s: 6, add: 0, zfp: 2 })).toBe('5W6+ZfP*/2')
   })
   it('TP/KK', () => {
     expect(parseTpKk('11/5')).toEqual([11, 5]); expect(parseTpKk('abc')).toBeNull()

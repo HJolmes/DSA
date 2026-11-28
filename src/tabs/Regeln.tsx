@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { istRegeldaten, QUELLE, type Regeldaten } from '../lib/regeln'
+import { istKorrekturen, type Korrekturen } from '../lib/korrekturen'
 
-interface R { regeln: Regeldaten | null; status: string; laden: () => void; entfernen: () => void; ausDatei: (r: Regeldaten) => void }
+interface R { korr: Korrekturen | null; setKorr: (k: Korrekturen | null) => void; regeln: Regeldaten | null; status: string; laden: () => void; entfernen: () => void; ausDatei: (r: Regeldaten) => void }
 const sichern = (r: Regeldaten) => {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([JSON.stringify(r)], { type: 'application/json' }))
   a.download = `dsa41-regeldaten-${r.version.slice(0, 7)}.json`; a.click(); URL.revokeObjectURL(a.href)
 }
-export default function Regeln({ regeln, status, laden, entfernen, ausDatei }: R) {
+export default function Regeln({ korr, setKorr, regeln, status, laden, entfernen, ausDatei }: R) {
   const [q, setQ] = useState('')
   const [fehler, setFehler] = useState('')
   const lq = q.trim().toLowerCase()
@@ -32,6 +33,18 @@ export default function Regeln({ regeln, status, laden, entfernen, ausDatei }: R
         {fehler && <p className="bad">{fehler}</p>}
         <p className="mut">Die App prüft beim Start (höchstens alle 12 Stunden), ob die Vault neuer ist, und aktualisiert dann selbst. Offline bleibt der gesicherte Stand erhalten.</p>
       </div>
+      <div className="card"><h2>Eigene Korrekturen (Buchwerte)</h2>
+        <p>Zauberwerte aus deinem eigenen Buch. Sie überschreiben die Vault-Werte feldweise und bleiben bei Vault-Updates erhalten. Die Datei bleibt in deinem Browser.</p>
+        {korr ? <p>{korr.zauber.length} Zauber{korr.quelle ? ` (${korr.quelle})` : ''}, erstellt {korr.erstellt ? new Date(korr.erstellt).toLocaleDateString('de-DE') : '–'}: {korr.zauber.map(z => z.name).join(', ')}.</p> : <p className="mut">Keine Korrekturen geladen.</p>}
+        <div className="row">
+          <label><button onClick={e => (e.currentTarget.nextElementSibling as HTMLInputElement).click()}>Korrekturen laden (Datei)</button>
+            <input type="file" accept="application/json" hidden onChange={async e => {
+              try { const j = JSON.parse(await e.target.files![0].text()); if (!istKorrekturen(j)) throw new Error('Keine Korrekturen-Datei'); setKorr(j); setFehler('') } catch (x) { setFehler(String(x)) }
+              e.target.value = ''
+            }} /></label>
+          {korr && <button onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(korr, null, 1)], { type: 'application/json' })); a.download = 'dsa41-korrekturen.json'; a.click(); URL.revokeObjectURL(a.href) }}>Sichern (Datei)</button>}
+          {korr && <button onClick={() => { if (confirm('Eigene Korrekturen entfernen?')) setKorr(null) }}>Entfernen</button>}
+        </div></div>
       {regeln && <div className="card"><h2>Nachschlagen</h2>
         <input style={{ width: '100%' }} placeholder="Zauber oder SF suchen …" value={q} onChange={e => setQ(e.target.value)} />
         <h3>Zauber</h3>

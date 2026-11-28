@@ -10,7 +10,12 @@ export interface ZauberEintrag {
   name: string; alternativ?: string; probe: string[]; komplexitaet: string; merkmale: string[]
   kosten: string; dauer: string; reichweite: string; wirkungsdauer: string; ziel: string
   repraesentationen: Record<string, number>; quelle: string; wirkung: string
+  /** Nur bei Buch-Korrekturen: */
+  probeZusatz?: string; varianten?: Variante[]; schaden?: SchadenRegel; buch?: boolean
 }
+export interface Variante { name: string; zuschlag?: string; abZfW?: number; text?: string }
+/** Schadensregel eines Zaubers: art = LeP (mit Rüstung/Wunden), AuP (SP(A), keine Rüstung/Wunden), direkt (an LeP, ohne Rüstung/Wunden). */
+export interface SchadenRegel { formel: string; art?: 'LeP' | 'AuP' | 'direkt'; ignoriertRs?: boolean; wuerfelMaxZfw?: boolean; hinweis?: string }
 export interface SfEintrag { name: string; kategorie: string; kosten: string; ap: number | null; voraussetzungen: string; effekt: string; typ?: string }
 export interface Regeldaten {
   typ: 'regeldaten'; version: string; geladen: string; quelle: string
@@ -153,4 +158,18 @@ export const istRegeldaten = (x: unknown): x is Regeldaten => !!x && (x as Regel
 export function gleicherZauber(heldName: string, e: Pick<ZauberEintrag, 'name' | 'alternativ'>): boolean {
   const h = heldName.trim().toLowerCase(), n = e.name.trim().toLowerCase(), a = (e.alternativ ?? '').trim().toLowerCase()
   return h === n || h.startsWith(n + ' ') || (!!a && (h === `${n} ${a}` || h === a)) || n.startsWith(h + ' ')
+}
+
+// ---------- Korrekturen (eigene Buchwerte) ----------
+export async function korrekturenLaden<T>(): Promise<T | null> {
+  try {
+    const d = await db()
+    return await new Promise(res => { const q = d.transaction('kv').objectStore('kv').get('korrekturen'); q.onsuccess = () => res((q.result as T) ?? null); q.onerror = () => res(null) })
+  } catch { return null }
+}
+export async function korrekturenSpeichern<T>(k: T | null): Promise<void> {
+  try {
+    const d = await db()
+    await new Promise<void>(res => { const s = d.transaction('kv', 'readwrite').objectStore('kv'); const q = k ? s.put(k, 'korrekturen') : s.delete('korrekturen'); q.onsuccess = () => res(); q.onerror = () => res() })
+  } catch { /* ignore */ }
 }

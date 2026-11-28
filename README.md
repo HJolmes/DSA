@@ -40,6 +40,10 @@ HELDENBLATT=/pfad/zum/Heldenblatt.xlsx npm test
 
 `{ version, held, apFrei, apAusgegeben, status, log }` – siehe `src/lib/types.ts`.
 
+## Eigene Korrekturen (Buchwerte)
+
+Zauberwerte aus dem eigenen Buch (Datei `dsa41-korrekturen.json`, Typ `korrekturen`) überschreiben die Vault-Werte feldweise und bleiben bei Vault-Updates erhalten. Laden unter *Regeln → Korrekturen laden*. Die Datei bleibt im Browser, nicht im Repo.
+
 ## Bekannte Lücken
 
 - Eigenschaften steigern, SF/Vor-/Nachteile kaufen, Liturgien, Ausrüstungsverwaltung fehlen.

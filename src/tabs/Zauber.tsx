@@ -5,7 +5,7 @@ import { ProbeBox } from './Talente'
 import { ATTRS, type Attr, type Zauber as Z } from '../lib/types'
 import { SKT_COLS } from '../lib/skt'
 import { patch, type P } from './props'
-import { gleicherZauber } from '../lib/regeln'
+import { gleicherZauber, type ZauberEintrag } from '../lib/regeln'
 import { lerneZauber, spalteLinks, zuruecknehmen } from '../lib/steigern'
 import SchadenBox, { type SchadenQuelle } from './SchadenBox'
 
@@ -14,42 +14,67 @@ export default function Zauber({ s, setS, edit, regeln }: P) {
   const [erg, setErg] = useState<{ t: string; r: ProbeErgebnis } | null>(null)
   const [mr, setMr] = useState(0)
   const [schaden, setSchaden] = useState<SchadenQuelle | null>(null)
+  const [detail, setDetail] = useState<ZauberEintrag | null>(null)
   const [suche, setSuche] = useState(''), [haus, setHaus] = useState(false), [mk, setMk] = useState(false)
   const [neu, setNeu] = useState<{ name: string; p: Attr[]; skt: Z['skt']; zfw: number }>({ name: '', p: ['KL', 'IN', 'FF'], skt: 'C', zfw: 0 })
   return (
     <>
       {erg && <ProbeBox r={erg.r} titel={erg.t} />}
+      {detail && <div className="card"><h2>{detail.name}{detail.alternativ ? ` (${detail.alternativ})` : ''} {detail.buch && <span className="pill">eigenes Buch</span>}</h2>
+        <table><tbody>
+          <tr><td className="mut">Probe</td><td>{detail.probe.join('/')} {detail.probeZusatz ?? ''}</td></tr>
+          <tr><td className="mut">Komplexität</td><td>{detail.komplexitaet}</td></tr>
+          <tr><td className="mut">Merkmale</td><td>{detail.merkmale.join(', ')}</td></tr>
+          <tr><td className="mut">Zauberdauer</td><td>{detail.dauer}</td></tr>
+          <tr><td className="mut">Kosten</td><td>{detail.kosten}</td></tr>
+          <tr><td className="mut">Zielobjekt</td><td>{detail.ziel}</td></tr>
+          <tr><td className="mut">Reichweite</td><td>{detail.reichweite}</td></tr>
+          <tr><td className="mut">Wirkungsdauer</td><td>{detail.wirkungsdauer}</td></tr>
+          <tr><td className="mut">Repräsentationen</td><td>{Object.entries(detail.repraesentationen).map(([k, v]) => `${k} ${v}`).join(', ')}</td></tr>
+          <tr><td className="mut">Quelle</td><td>{detail.quelle}</td></tr>
+        </tbody></table>
+        {detail.wirkung && <p>{detail.wirkung}</p>}
+        {!!detail.varianten?.length && <><h3>Varianten</h3><ul>{detail.varianten.map(v => <li key={v.name}><b>{v.name}</b>{v.zuschlag ? ` (${v.zuschlag}${v.abZfW ? `; ab ZfW ${v.abZfW}` : ''})` : ''}{v.text ? `: ${v.text}` : ''}</li>)}</ul></>}
+        <button onClick={() => setDetail(null)}>Schließen</button></div>}
       {schaden && <SchadenBox key={schaden.titel} q={schaden} onClose={() => setSchaden(null)} />}
       <div className="card"><h2>Zauber</h2>
         <div className="row mut"><span>AP frei: <b>{s.apFrei}</b></span>
           <label>Zusatz (z. B. +MR bzw. Erschwernis) <input type="number" value={mr} onChange={e => setMr(Number(e.target.value))} /></label></div>
         <table><thead><tr><th>Zauber</th><th>Probe</th><th>Merkmal</th><th>Kosten</th><th>Dauer</th><th>SKT</th><th className="n">ZfW</th><th className="n">Max</th><th className="n">AP</th><th /></tr></thead><tbody>
           {h.zauber.map(z => {
+            const ent = regeln?.zauber.find(x => gleicherZauber(z.name, x))
+            const kosten = ent?.kosten || z.kosten, dauer = ent?.dauer || z.dauer
             const max = maxWert(h, z.probe), kost = schrittKosten(z.skt, z.zfw + 1)
             return (
               <tr key={z.name}>
-                <td>{z.name}{z.haus && <span className="pill">Haus</span>}</td>
+                <td>{z.name}{z.haus && <span className="pill">Haus</span>}{ent?.buch ? <span className="pill" title="Werte aus deinem Buch">Buch</span> : ent ? <span className="pill" title="Nur Vault: kann von deiner Buchauflage abweichen. Bitte mit dem Buch abgleichen.">⚠ Vault</span> : null}</td>
                 <td className="mut">{z.probe.join('/')}<br /><small>{z.probeWerte}</small></td>
-                <td className="mut">{z.merkmal}</td><td className="mut">{z.kosten}</td><td className="mut">{z.dauer}</td>
+                <td className="mut">{z.merkmal}</td><td className="mut">{kosten}</td><td className="mut">{dauer}</td>
                 <td>{z.skt}</td><td className="n big">{edit ? <input type="number" value={z.zfw} onChange={e => patch(setS, { zauber: h.zauber.map(y => y.name === z.name ? { ...y, zfw: Number(e.target.value) } : y) })} /> : z.zfw}</td><td className="n mut">{max}</td><td className="n">{kost}</td>
                 <td>{edit && <button onClick={() => patch(setS, { zauber: h.zauber.filter(y => y.name !== z.name) })}>×</button>}<button disabled={z.zfw >= max || kost > s.apFrei} onClick={() => setS(x => steigere(x, 'zauber', z.name, z.skt) ?? x)}>+1</button>{' '}
-                  {/Scha/i.test(z.merkmal) && <button title="Schaden würfeln" onClick={() => {
+                  {(/Scha/i.test(z.merkmal) || regeln?.zauber.find(x => gleicherZauber(z.name, x))?.schaden) && <button title="Schaden würfeln" onClick={() => {
                     const e = regeln?.zauber.find(x => gleicherZauber(z.name, x))
                     const wirk = e?.wirkung ?? ''
+                    const sr = e?.schaden
+                    if (sr) {
+                      setSchaden({ titel: z.name, formel: sr.formel, zfw: z.zfw, art: sr.art, ignoriertRs: sr.ignoriertRs, maxWuerfel: sr.wuerfelMaxZfw ? z.zfw : undefined,
+                        hinweis: sr.hinweis, text: wirk, quelle: e?.buch ? `eigenes Buch (${e.quelle})` : 'Vault' })
+                      return
+                    }
                     const ignifax = /^ignifaxius/i.test(z.name)
-                    const text = `${e?.kosten ?? z.kosten ?? ''} ${wirk}`
                     const treffer = /(\d*W\d*\s*(?:[+-]\s*(?:\d+|ZfP\*?))?)\s*(?:SP|TP|Schaden)/i.exec(wirk) ?? /Schaden:\s*([^.]*)/i.exec(wirk)
                     setSchaden({
                       titel: z.name, formel: ignifax ? '1W6' : (treffer?.[1] ?? '1W6'), zfw: z.zfw, maxWuerfel: ignifax ? z.zfw : undefined,
-                      ignoriertRs: /durchdring|ignoriert.*(RS|Rüstung)|ohne.*Rüstung/i.test(wirk), text: wirk || text,
+                      ignoriertRs: /durchdring|ignoriert.*(RS|Rüstung)|ohne.*Rüstung/i.test(wirk), text: wirk || `${e?.kosten ?? z.kosten ?? ''}`, quelle: 'Vault (Zusammenfassung)',
                       hinweis: ignifax ? 'Ignifaxius: Würfelanzahl vorher ansagen (max. ZfW), RS mindert die TP, je 10 TP verliert die Rüstung 1 RS. Kosten = erwürfelte TP in AsP.' : 'Formel aus dem Regeltext vorbelegt: bitte mit dem Buch abgleichen. ZfP* = Punkte aus deiner Zauberprobe.',
                     })
                   }}>⚔</button>}{' '}
+                  <button title="Details" onClick={() => setDetail(regeln?.zauber.find(x => gleicherZauber(z.name, x)) ?? null)}>ℹ</button>{' '}
                   <button onClick={() => setErg({ t: z.name, r: wuerfle(z.probe.map(a => h.eigenschaften[a as keyof typeof h.eigenschaften]?.aktuell ?? 10), z.zfw, mr) })}>🎲</button></td>
               </tr>)
           })}
         </tbody></table>
-        <p className="mut">Hauszauber und Steigerungsspalten aus dem Bogen. Proben mit Eigenschaft „Eign“ bzw. +MR: bitte Zusatzfeld nutzen.</p>
+        <p className="mut"><b>Buch</b> = Werte aus deinen eigenen Buchseiten (maßgeblich). <b>⚠ Vault</b> = nur Vault-Zusammenfassung, kann von deiner Auflage abweichen: im Zweifel Buch (Korrekturen laden). Hauszauber und Steigerungsspalten aus dem Bogen. Proben mit Eigenschaft „Eign“ bzw. +MR: bitte Zusatzfeld nutzen.</p>
       </div>
       {regeln && <div className="card"><h2>Zauber lernen (aus Regeldaten)</h2>
         <div className="row"><input placeholder="Zauber suchen …" value={suche} onChange={e => setSuche(e.target.value)} />
