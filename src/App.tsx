@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Spielstand } from './lib/types'
 import { laden, speichern, normalisieren, herunterladen } from './lib/storage'
 import { ausHeldenblatt } from './lib/heldenblatt'
@@ -11,7 +11,8 @@ import Zauber from './tabs/Zauber'
 import Kampf from './tabs/Kampf'
 import Wuerfler from './tabs/Wuerfler'
 import Regeln from './tabs/Regeln'
-import { ladeRegeldaten, neuesteVersion, regelnLaden, regelnSpeichern, type Regeldaten } from './lib/regeln'
+import { ladeRegeldaten, neuesteVersion, regelnLaden, regelnSpeichern, korrekturenLaden, korrekturenSpeichern, type Regeldaten } from './lib/regeln'
+import { istKorrekturen, zusammenfuehren, type Korrekturen } from './lib/korrekturen'
 
 const TABS = ['Bogen', 'Talente', 'Zauber', 'Kampf', 'Würfler', 'Regeln'] as const
 type Tab = (typeof TABS)[number]
@@ -26,6 +27,8 @@ export default function App() {
   // Regeldaten: lokal gespeichert, bei Start automatisch aktualisiert (max. alle 12 h)
   const [regeln, setRegeln] = useState<Regeldaten | null>(null)
   const [regelnStatus, setRegelnStatus] = useState('')
+  const [korr, setKorr] = useState<Korrekturen | null>(null)
+  const regelnAlle = useMemo(() => zusammenfuehren(regeln, korr), [regeln, korr])
   const regelnAktualisieren = async (still = false) => {
     try {
       if (!still) setRegelnStatus('Prüfe …')
@@ -37,6 +40,7 @@ export default function App() {
       try { localStorage.setItem('dsa41-regeln-check', String(Date.now())) } catch { /* */ }
     } catch (e) { setRegelnStatus(`Konnte nicht laden: ${e instanceof Error ? e.message : e}. Der gespeicherte Stand bleibt erhalten.`) }
   }
+  useEffect(() => { korrekturenLaden<Korrekturen>().then(setKorr) }, [])
   useEffect(() => {
     regelnLaden().then(r => {
       setRegeln(r)
@@ -79,7 +83,8 @@ export default function App() {
       if (/\.xls[xm]$/i.test(f.name)) {
         const r = ausHeldenblatt(new Uint8Array(await f.arrayBuffer()))
         setS(r.stand); markiere(JSON.stringify(r.stand)); setHinweise(r.hinweise)
-      } else if (istRegeldaten(j = JSON.parse(await f.text()))) { await regelnSpeichern(j); setRegeln(j); setTab('Regeln')
+      } else if (istKorrekturen(j = JSON.parse(await f.text()))) { await korrekturenSpeichern(j); setKorr(j); setTab('Regeln')
+      } else if (istRegeldaten(j)) { await regelnSpeichern(j); setRegeln(j); setTab('Regeln')
       } else { const n = normalisieren(j); setS(n); markiere(JSON.stringify(n)); setHinweise([]) }
       setFehler(''); setTab('Bogen')
     } catch (e) { setFehler(e instanceof Error ? e.message : String(e)) }
@@ -131,12 +136,12 @@ export default function App() {
           ) : <span className="mut">Auto-Sicherung in Datei nur in Chrome/Edge am PC. Hier: nach dem Spielen „Export“.</span>}
         </div>
         {edit && <p className="mut">Bearbeiten-Modus: Änderungen kosten keine AP.</p>}
-        {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regeln} />}
+        {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}
-        {tab === 'Zauber' && <Zauber s={s} setS={upd} edit={edit} regeln={regeln} />}
+        {tab === 'Zauber' && <Zauber s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Kampf' && <Kampf s={s} setS={upd} edit={edit} />}
         {tab === 'Würfler' && <Wuerfler s={s} />}
-        {tab === 'Regeln' && <Regeln regeln={regeln} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} />}
+        {tab === 'Regeln' && <Regeln regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} />}
       </main>
     </>
   )
