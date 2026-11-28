@@ -3,6 +3,7 @@ import type { Spielstand } from './lib/types'
 import { laden, speichern, normalisieren, herunterladen } from './lib/storage'
 import { ausHeldenblatt } from './lib/heldenblatt'
 import { neuerHeld } from './lib/neu'
+import { berechtigt, dateiSicherungMoeglich, dateiWaehlen, handleLaden, handleSpeichern, inDateiSchreiben } from './lib/backup'
 import Bogen from './tabs/Bogen'
 import Talente from './tabs/Talente'
 import Zauber from './tabs/Zauber'
@@ -19,7 +20,32 @@ export default function App() {
   const [fehler, setFehler] = useState('')
   const [hinweise, setHinweise] = useState<string[]>([])
   const file = useRef<HTMLInputElement>(null)
+  // Sicherung: letzter gesicherter Stand (Export oder Datei) vs. aktueller Stand
+  const [handle, setHandle] = useState<Awaited<ReturnType<typeof handleLaden>> | null>(null)
+  const [erlaubt, setErlaubt] = useState(false)
+  const [gesichert, setGesichert] = useState<string>('')
+  const [zeit, setZeit] = useState('')
+  const json = s ? JSON.stringify(s) : ''
+  const ungesichert = !!s && json !== gesichert
   useEffect(() => { if (s) speichern(s) }, [s])
+  useEffect(() => {
+    handleLaden().then(async h => { if (h) { setHandle(h); setErlaubt(await berechtigt(h)) } })
+  }, [])
+  // gerade geladener Stand gilt als gesichert (kommt aus Datei/Blatt oder Browser)
+  const markiere = (j: string) => { setGesichert(j); setZeit(new Date().toLocaleTimeString('de-DE')) }
+  useEffect(() => {
+    if (!s || !handle || !erlaubt || json === gesichert) return
+    const t = setTimeout(() => {
+      inDateiSchreiben(handle, JSON.stringify(s, null, 1)).then(() => markiere(json)).catch(() => setErlaubt(false))
+    }, 800)
+    return () => clearTimeout(t)
+  }, [json, handle, erlaubt, gesichert]) // eslint-disable-line react-hooks/exhaustive-deps
+  const dateiVerbinden = async () => {
+    const h = await dateiWaehlen(`${(s?.held.name ?? 'held').replace(/\W+/g, '_')}.json`)
+    if (h) { setHandle(h); setErlaubt(true) }
+  }
+  const dateiErlauben = async () => { if (handle && (await berechtigt(handle, true))) setErlaubt(true) }
+  const dateiLoesen = async () => { await handleSpeichern(null); setHandle(null); setErlaubt(false) }
   const upd = (f: (x: Spielstand) => Spielstand) => setS(x => (x ? f(x) : x))
 
   const laden_ = async (f?: File) => {
@@ -27,8 +53,8 @@ export default function App() {
     try {
       if (/\.xls[xm]$/i.test(f.name)) {
         const r = ausHeldenblatt(new Uint8Array(await f.arrayBuffer()))
-        setS(r.stand); setHinweise(r.hinweise)
-      } else { setS(normalisieren(JSON.parse(await f.text()))); setHinweise([]) }
+        setS(r.stand); markiere(JSON.stringify(r.stand)); setHinweise(r.hinweise)
+      } else { const n = normalisieren(JSON.parse(await f.text())); setS(n); markiere(JSON.stringify(n)); setHinweise([]) }
       setFehler(''); setTab('Bogen')
     } catch (e) { setFehler(e instanceof Error ? e.message : String(e)) }
     if (file.current) file.current.value = ''
@@ -59,7 +85,7 @@ export default function App() {
         <span style={{ flex: 1 }} />
         <span className="mut">AP frei: <b>{s.apFrei}</b></span>
         <button className={edit ? 'on' : ''} onClick={() => setEdit(e => !e)}>{edit ? 'Bearbeiten: an' : 'Bearbeiten'}</button>
-        <button onClick={() => herunterladen(s)}>Export</button>
+        <button onClick={() => { herunterladen(s); markiere(json) }}>Export</button>
         <button onClick={() => file.current?.click()}>Laden</button>{input}
         <button onClick={() => { if (confirm('Aktuellen Helden aus diesem Browser entfernen? (Vorher exportieren!)')) { setS(null); setEdit(false) } }}>Schließen</button>
       </header>
@@ -69,6 +95,15 @@ export default function App() {
           <div className="card"><h2>Hinweise zum Import</h2>
             <ul>{hinweise.map(h => <li key={h}>{h}</li>)}</ul>
             <button onClick={() => setHinweise([])}>Ausblenden</button></div>)}
+        <div className={'card row ' + (ungesichert ? 'warn' : '')}>
+          <span>{ungesichert ? <b className="bad">● Nicht gesichert</b> : <b className="ok">✓ Gesichert{zeit ? ` (${zeit})` : ''}</b>}</span>
+          <span className="mut">Browser-Speicher: automatisch. {handle && erlaubt ? `Datei „${handle.name}“: automatisch.` : 'Datei-Sicherung: aus.'}</span>
+          <span style={{ flex: 1 }} />
+          {dateiSicherungMoeglich() ? (
+            handle ? (erlaubt ? <button onClick={dateiLoesen}>Datei-Sicherung beenden</button> : <button className="on" onClick={dateiErlauben}>Sicherungsdatei „{handle.name}“ wieder verbinden</button>)
+              : <button onClick={dateiVerbinden}>Auto-Sicherung in Datei …</button>
+          ) : <span className="mut">Auto-Sicherung in Datei nur in Chrome/Edge am PC. Hier: nach dem Spielen „Export“.</span>}
+        </div>
         {edit && <p className="mut">Bearbeiten-Modus: Änderungen kosten keine AP.</p>}
         {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} />}
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}
