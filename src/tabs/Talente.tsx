@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { ATTRS, type Talent } from '../lib/types'
+import { beAbzug, maxWert, schrittKosten, probe as wuerfle, type ProbeErgebnis } from '../lib/calc'
+import { steigere, zuruecknehmen } from '../lib/steigern'
+import type { P } from './props'
+
+export function ProbeBox({ r, titel }: { r: ProbeErgebnis; titel: string }) {
+  return (
+    <div className="card"><h2>{titel}</h2>
+      <div>{r.wuerfe.map((d, i) => <span key={i} className={'dice ' + (d > r.werte[i] ? 'bad' : 'ok')}>{d}<br /><small className="mut">/{r.werte[i]}</small></span>)}</div>
+      <p className={r.erfolg ? 'ok' : 'bad'}><b>{r.erfolg ? `Gelungen, TaP* ${r.tapStern}` : 'Misslungen'}</b>
+        {r.kritisch && <> – {r.kritisch}</>}</p>
+      <p className="mut">Effektiver Wert {r.effTaw}, Überschuss {r.verbraucht}</p>
+    </div>)
+}
+
+export default function Talente({ s, setS }: P) {
+  const h = s.held
+  const [erg, setErg] = useState<{ t: string; r: ProbeErgebnis } | null>(null)
+  const [be, setBe] = useState(h.ruestung.be - h.ruestung.gewoehnung)
+  const gruppen = [...new Set(h.talente.map(t => t.group))]
+  const w = (t: Talent) => {
+    const werte = t.probe.map(a => h.eigenschaften[a].aktuell)
+    setErg({ t: t.name, r: wuerfle(werte, t.taw - beAbzug(t.be, be)) })
+  }
+  return (
+    <>
+      <div className="card row">
+        <span>AP frei: <b>{s.apFrei}</b></span>
+        <label>AP hinzufügen <input type="number" id="apadd" defaultValue={0} /></label>
+        <button onClick={() => { const v = Number((document.getElementById('apadd') as HTMLInputElement).value); if (v) setS(x => ({ ...x, apFrei: x.apFrei + v })) }}>+ AP</button>
+        <span className="mut">ausgegeben seit Import: {s.apAusgegeben}</span>
+        <label>eff. BE <input type="number" value={be} onChange={e => setBe(Number(e.target.value))} /></label>
+        <button disabled={!s.log.length} onClick={() => setS(zuruecknehmen)}>↶ Letzte Steigerung zurück</button>
+      </div>
+      {erg && <ProbeBox r={erg.r} titel={erg.t} />}
+      {gruppen.map(g => (
+        <div className="card" key={g}><h2>{g}e Talente</h2>
+          <table><thead><tr><th>Talent</th><th>Probe</th><th>eBE</th><th>SKT</th><th className="n">TaW</th><th className="n">Max</th><th className="n">Kosten</th><th /></tr></thead><tbody>
+            {h.talente.filter(t => t.group === g).map(t => {
+              const max = maxWert(h, t.probe), kost = t.skt ? schrittKosten(s, t.skt, t.taw + 1) : null
+              return (
+                <tr key={t.name}>
+                  <td>{t.name}</td><td className="mut">{t.probe.join('/')}</td><td className="mut">{t.be ?? ''}</td>
+                  <td>{t.skt ?? <select value="" onChange={e => setS(x => ({ ...x, held: { ...x.held, talente: x.held.talente.map(y => y.name === t.name ? { ...y, skt: e.target.value as Talent['skt'] } : y) } }))}><option value="">?</option>{s.sktCols.map(c => <option key={c}>{c}</option>)}</select>}</td>
+                  <td className="n big">{t.taw}</td><td className="n mut">{max}</td><td className="n">{kost ?? '–'}</td>
+                  <td><button disabled={!t.skt || t.taw >= max || kost! > s.apFrei} onClick={() => setS(x => steigere(x, 'talent', t.name, t.skt!) ?? x)}>+1</button>{' '}
+                    <button onClick={() => w(t)}>🎲</button></td>
+                </tr>)
+            })}
+          </tbody></table></div>))}
+      <p className="mut">Attribute: {ATTRS.join(', ')}. Max-Wert = höchste Eigenschaft der Probe + 2.</p>
+    </>
+  )
+}

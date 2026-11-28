@@ -1,0 +1,91 @@
+import type { Attr, Held, SktCol, Spielstand } from './types'
+
+const rnd = (x: number) => Math.round(x + 1e-9)
+export const attr = (h: Held, a: Attr) => h.eigenschaften[a].aktuell
+
+export interface Abgeleitet {
+  LeP: number; AuP: number; AsP: number; MR: number; INI: number
+  ATB: number; PAB: number; FKB: number; Wundschwelle: number
+}
+/** Basiswerte nach DSA 4.1; Modifikator = Wert laut Bogen − Basis (aus Rasse/Kultur/Profession/Vorteile). */
+export function basis(h: Held) {
+  const v = (a: Attr) => attr(h, a)
+  return {
+    LeP: rnd((v('KO') + v('KO') + v('KK')) / 2),
+    AuP: rnd((v('MU') + v('KO') + v('GE')) / 2),
+    AsP: rnd((v('MU') + v('IN') + v('CH')) / 2),
+    MR: rnd((v('MU') + v('KL') + v('KO')) / 5),
+    INI: rnd((v('MU') + v('MU') + v('IN') + v('GE')) / 5),
+    ATB: rnd((v('MU') + v('GE') + v('KK')) / 5),
+    PAB: rnd((v('IN') + v('GE') + v('KK')) / 5),
+    FKB: rnd((v('IN') + v('FF') + v('KK')) / 5),
+    Wundschwelle: rnd(v('KO') / 2),
+  }
+}
+export function abgeleitet(h: Held): Abgeleitet {
+  const b = basis(h)
+  const m = (k: string) => {
+    const x = h.abgeleitet[k]
+    return typeof x === 'object' ? x.mod : 0
+  }
+  return {
+    LeP: b.LeP + m('LeP'), AuP: b.AuP + m('AuP'), AsP: b.AsP + m('AsP'), MR: b.MR + m('MR'),
+    INI: b.INI + m('INI'), ATB: b.ATB + m('AT'), PAB: b.PAB + m('PA'), FKB: b.FKB + m('FK'),
+    Wundschwelle: typeof h.abgeleitet.Wundschwelle === 'number' ? h.abgeleitet.Wundschwelle : b.Wundschwelle,
+  }
+}
+
+/** eBE-Ausdruck des Talents ('BE', 'BEx2', 'BE-2', '--', 'spez.') → Abzug auf den TaW. */
+export function beAbzug(expr: string | null | undefined, be: number): number {
+  if (!expr) return 0
+  const e = expr.replace(/\s/g, '').toUpperCase()
+  if (e === 'BE') return be
+  let m = e.match(/^BEX(\d+)$/)
+  if (m) return be * Number(m[1])
+  m = e.match(/^BE-(\d+)$/)
+  if (m) return Math.max(0, be - Number(m[1]))
+  return 0
+}
+
+/** Kosten für die Steigerung auf `ziel` (pro Schritt) laut Steigerungstabelle. */
+export function schrittKosten(s: Pick<Spielstand, 'skt' | 'sktCols'>, col: SktCol, ziel: number): number {
+  const i = s.sktCols.indexOf(col)
+  const row = s.skt[String(Math.min(ziel, 31))] ?? s.skt['31']
+  return row[i]
+}
+export function steigerKosten(s: Pick<Spielstand, 'skt' | 'sktCols'>, col: SktCol, von: number, bis: number): number {
+  let k = 0
+  for (let w = von + 1; w <= bis; w++) k += schrittKosten(s, col, w)
+  return k
+}
+/** Maximaler Talentwert: höchste Eigenschaft der Probe + 2 (DSA 4.1). */
+export function maxWert(h: Held, probe: string[]): number {
+  const vals = probe.filter((p): p is Attr => p in h.eigenschaften).map(p => attr(h, p))
+  return vals.length ? Math.max(...vals) + 2 : 99
+}
+
+export interface ProbeErgebnis {
+  wuerfe: number[]; werte: number[]; effTaw: number; verbraucht: number
+  tap: number; tapStern: number; erfolg: boolean; kritisch: string | null
+}
+/** 3W20-Probe. `wuerfe` optional (Tests). Negative effektive TaW senken jede Eigenschaft. */
+export function probe(eigenschaften: number[], taw: number, erschwernis = 0, wuerfe?: number[], rng: () => number = Math.random): ProbeErgebnis {
+  const w = wuerfe ?? eigenschaften.map(() => 1 + Math.floor(rng() * 20))
+  const eff = taw - erschwernis
+  const senkung = eff < 0 ? -eff : 0
+  const werte = eigenschaften.map(e => e - senkung)
+  let verbraucht = 0
+  w.forEach((d, i) => { verbraucht += Math.max(0, d - werte[i]) })
+  const pool = Math.max(eff, 0)
+  const tap = pool - verbraucht
+  const ones = w.filter(d => d === 1).length
+  const twenties = w.filter(d => d === 20).length
+  let kritisch: string | null = null
+  let erfolg = tap >= 0
+  if (ones >= 3) { kritisch = 'Dreifach-1 (automatisch gelungen)'; erfolg = true }
+  else if (ones === 2) { kritisch = 'Doppel-1 (automatisch gelungen)'; erfolg = true }
+  if (twenties >= 3) { kritisch = 'Dreifach-20 (Patzer)'; erfolg = false }
+  else if (twenties === 2) { kritisch = 'Doppel-20 (Patzer)'; erfolg = false }
+  const tapStern = erfolg ? Math.max(1, Math.min(tap, Math.max(taw, 1))) : 0
+  return { wuerfe: w, werte, effTaw: eff, verbraucht, tap, tapStern, erfolg, kritisch }
+}
