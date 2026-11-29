@@ -24,7 +24,7 @@ Beim ersten Start gibt es drei Wege:
 2. **Neuen Helden anlegen**: leerer Bogen, per *Bearbeiten* befüllen.
 3. **JSON laden**: Export eines früheren Stands.
 
-Alle Daten bleiben im Browser (localStorage, automatisch). Zusätzlich zeigt die Leiste „Gesichert/Nicht gesichert“ gegenüber dem letzten Export. In Chrome/Edge am PC kann eine **Auto-Sicherung in Datei** verbunden werden (z. B. in einem OneDrive-Ordner): jede Änderung wird dann nach kurzer Pause dorthin geschrieben. Nach einem Neustart des Browsers muss die Datei einmal per Klick wieder verbunden werden. Heldendaten gehören nicht ins Repository (`private/` ist in `.gitignore`).
+Alle Daten bleiben im Browser (localStorage, automatisch). Zusätzlich zeigt die Leiste „Gesichert/Nicht gesichert“ gegenüber dem letzten Export. In Chrome/Edge am PC kann eine **Auto-Sicherung in Datei** verbunden werden (z. B. in einem OneDrive-Ordner): jede Änderung wird dann nach kurzer Pause dorthin geschrieben. Nach einem Neustart des Browsers muss die Datei einmal per Klick wieder verbunden werden. Heldendaten gehören nicht ins Repository (`private/` ist in `.gitignore`). Die Berechtigung für die Sicherungsdatei verfällt je nach Browser beim Beenden der App; dann steht „Datei-Sicherung pausiert“ und das nächste Tippen verbindet sie automatisch wieder (der Browser kann dabei nachfragen). Schlägt das Schreiben aus anderem Grund fehl, steht der Grund unter der Sicherungsleiste, und der nächste Versuch folgt bei der nächsten Änderung.
 
 ## Tour
 
