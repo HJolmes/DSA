@@ -1,6 +1,7 @@
 import { ATTRS, type Attr, type Held, type Kampftalent, type Spielstand, type SktCol, type Talent, type Zauber } from './types'
 import { key, leseWorkbook, type Cells } from './xlsx'
 import { SKT_COLS } from './skt'
+import { leseBegleiter, leseVertrauter } from './begleiterimport'
 
 const num = (v: string | undefined, d = 0) => {
   const n = parseFloat(v ?? '')
@@ -156,6 +157,9 @@ export function ausHeldenblatt(buf: ArrayBuffer | Uint8Array): ImportErgebnis {
     if (begabungen.merkmale.some(b => (z.merkmal ?? '').toLowerCase().split(/[,;/]/).some(t => t.trim().slice(0, 4) === b.toLowerCase().slice(0, 4)))) z.skt = SKT_COLS[Math.min(SKT_COLS.length - 1, SKT_COLS.indexOf(z.skt) + 1)]
   }
   if (begabungen.merkmale.length) hinweise.push('Begabung (Merkmal) erkannt: Steigerungsspalten der betroffenen Zauber wurden auf die Basis zurückgerechnet, die Begabung wirkt über die Liste am Helden. Bitte mit dem Bogen abgleichen.')
+  const vertrauter = leseVertrauter(wb.Eigenschaften ?? new Map(), vor)
+  const begleiter = leseBegleiter(au)
+  if (vertrauter) hinweise.push(`Vertrautentier „${vertrauter.name || vertrauter.art}“ übernommen (Art, Werte, Rituale): bitte im Tab Begleiter prüfen.`)
   const held: Held = {
     name: txt(hb, 2, 3), spieler: txt(hb, 20, 3), rasse: txt(hb, 2, 4), kultur: txt(hb, 2, 5).replace(/\s+/g, ' '), profession: txt(hb, 2, 6),
     geschlecht: txt(hb, 2, 8), tsatag: txt(hb, 2, 9), groesse: txt(hb, 2, 10), gewicht: txt(hb, 2, 11), haar: txt(hb, 2, 12), augen: txt(hb, 2, 13),
@@ -167,6 +171,7 @@ export function ausHeldenblatt(buf: ArrayBuffer | Uint8Array): ImportErgebnis {
     geld: { D: num(au.get(key(2, 36))), S: num(au.get(key(2, 37))), H: num(au.get(key(2, 38))), K: num(au.get(key(2, 39))) },
     ausruestung: [10, 11, 12, 13, 14, 15].map(r => txt(au, 1, r)).filter(Boolean),
     abgeleitet, zukauf, begabungen, unfaehigkeiten,
+    ...(vertrauter ? { vertrauter } : {}), ...(begleiter.length ? { begleiter } : {}),
   }
   if (!held.name) throw new Error('Heldenname nicht gefunden – ist das Blatt ausgefüllt?')
   return {
