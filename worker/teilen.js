@@ -66,8 +66,7 @@ async function sicherung(req, env, url) {
     return antwort(req, { ok: true, geaendert })
   }
   if (req.method === 'DELETE' && url.pathname === '/sicherung') {
-    if (!admin) return antwort(req, { fehler: 'Nur Admin' }, 403)
-    await env.DATEN.delete(KEY)
+    await env.DATEN.delete(KEY) // wer den Code kennt, darf seine Sicherung löschen
     const n = Number(await env.DATEN.get(SICH_ZAEHLER)) || 0
     await env.DATEN.put(SICH_ZAEHLER, String(Math.max(0, n - 1)))
     return antwort(req, { ok: true })

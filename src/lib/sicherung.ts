@@ -45,7 +45,7 @@ export async function sendeSicherung(z: Ziel, code: string, daten: Spielstand, b
   return { ok: false, fehler: text(status, j) }
 }
 export async function loescheSicherung(z: Ziel, code: string): Promise<string | null> {
-  const { status, j } = await anfrage(z, code, '/sicherung', { method: 'DELETE', admin: true })
+  const { status, j } = await anfrage(z, code, '/sicherung', { method: 'DELETE' })
   return status === 200 ? null : (j.fehler ?? `Fehler ${status}`)
 }
 

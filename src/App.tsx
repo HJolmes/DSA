@@ -286,7 +286,7 @@ export default function App() {
           ) : null}
         </div>
         {dateiFehler && <p className="bad">{dateiFehler}</p>}
-        {(sichOffen || sich.z.status === 'konflikt' || sich.z.status === 'neuer') && <SicherungKarte s={s} hook={sich} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} ladeAlsNeuen={ladeAlsNeuen} schliessen={() => setSichOffen(false)} />}
+        {(sichOffen || sich.z.status === 'konflikt' || sich.z.status === 'neuer') && <SicherungKarte s={s} hook={sich} zugang={zugang} ladeAlsNeuen={ladeAlsNeuen} schliessen={() => setSichOffen(false)} />}
         {edit && <p className="mut">Bearbeiten-Modus: Änderungen kosten keine AP.</p>}
         {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}

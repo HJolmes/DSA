@@ -82,11 +82,11 @@ describe('Worker Online-Sicherung', () => {
     expect((await call(e, 'GET', '/sicherung', S)).j.verlauf.length).toBeLessThanOrEqual(1)
     expect((await call(e, 'POST', '/sicherung', S, { daten: { x: 1 }, basis })).s).toBe(400)
   })
-  it('Löschen nur mit Admin-Code; Sicherungen sind getrennt von Gruppen', async () => {
+  it('Löschen mit dem eigenen Code (ohne Admin); Sicherungen sind getrennt von Gruppen', async () => {
     const e = env(); await call(e, 'POST', '/sicherung/neu', S); await call(e, 'POST', '/sicherung', S, stand('X'))
-    expect((await call(e, 'DELETE', '/sicherung', S)).s).toBe(403)
     expect((await call(e, 'GET', '/eintraege', { 'x-gruppe': 'sicherungscode-aaaaaaaaaaaa' })).s).toBe(404)
-    expect((await call(e, 'DELETE', '/sicherung', { ...S, 'x-admin': 'a' })).s).toBe(200)
+    expect((await call(e, 'DELETE', '/sicherung', { 'x-sicherung': 'anderer-code-bbbbbbbbbbbbbb' })).s).toBe(404)
+    expect((await call(e, 'DELETE', '/sicherung', S)).s).toBe(200)
     expect((await call(e, 'GET', '/sicherung', S)).s).toBe(404)
   })
 })

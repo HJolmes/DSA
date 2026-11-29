@@ -102,7 +102,7 @@ Jeder Held kann sich automatisch online sichern (Knopf „☁ Online-Sicherung�
 - **Automatisch:** 30 Sekunden nach der letzten Änderung, höchstens alle 3 Minuten (das kostenlose Kontingent erlaubt ca. 1000 Schreibvorgänge pro Tag für alle zusammen), und beim Verlassen der Seite. „Jetzt sichern“ geht sofort. Der Browser-Speicher bleibt unverändert.
 - **Konfliktschutz:** Wurde der Held auf einem anderen Gerät geändert, wird nichts überschrieben. Die App fragt: Online-Stand laden oder den eigenen erzwingen.
 - **Verlauf:** Die letzten 5 Fassungen (höchstens eine je 30 Minuten) lassen sich als neuer Held laden.
-- **Löschen:** Nur mit Admin-Code (derselbe wie bei der Gruppe).
+- **Löschen:** Jeder kann seine Online-Sicherung selbst löschen (Knopf in der Karte); dafür genügt der Code, kein Admin-Code.
 - Dupliziert man einen Helden, bekommt die Kopie keine Online-Sicherung (sonst würden sich beide überschreiben).
 
 ## Foto/Scan (OCR)
