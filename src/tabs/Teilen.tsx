@@ -23,6 +23,8 @@ export default function Teilen({ heldName, gruppe, setGruppe, zugang, setZugang,
   const [busy, setBusy] = useState(false)
   const [ocrStatus, setOcrStatus] = useState('')
   const [rohText, setRohText] = useState('')
+  const [geprueft, setGeprueft] = useState(false) // Gescannte Einträge erst nach Abgleich mit dem Buch speicherbar
+  const gesperrt = !!rohText && !geprueft
   const vorhanden = (typ: 'zauber' | 'sf', name: string) => eintraege.find(e => e.typ === typ && (e.daten as { name: string }).name.trim().toLowerCase() === name.trim().toLowerCase())
 
   const code = gruppe?.code ?? ''
@@ -83,7 +85,7 @@ export default function Teilen({ heldName, gruppe, setGruppe, zugang, setZugang,
     setBusy(true); setOcrStatus('Bereite Bild vor …')
     try {
       const text = await liesText(await bildVorbereiten(datei), (t, a) => setOcrStatus(`${t} ${Math.round(a * 100)} %`))
-      setRohText(text); fuelle(offen, text)
+      setRohText(text); setGeprueft(false); fuelle(offen, text)
       setOcrStatus(text.trim() ? 'Fertig. Die Erkennung ist nur ein Vorschlag: bitte jedes Feld mit dem Buch abgleichen.' : 'Kein Text erkannt. Foto gerade, scharf und gut beleuchtet aufnehmen.')
     } catch (x) { setOcrStatus(`Erkennung fehlgeschlagen: ${x instanceof Error ? x.message : x}`) }
     setBusy(false)
@@ -105,6 +107,7 @@ export default function Teilen({ heldName, gruppe, setGruppe, zugang, setZugang,
           {ocrStatus && <span className={ocrStatus.startsWith('Fertig') || busy ? 'mut' : 'bad'}>{ocrStatus}</span>}
         </div>
         <p className="mut">Das Foto bleibt auf deinem Gerät. Beim ersten Mal lädt die App einmalig die Erkennung (ca. 9 MB), danach geht es auch offline. Am besten eine einzelne Zauberseite, gerade und scharf fotografieren.</p>
+        {rohText && <label className="warn card" style={{ display: 'block' }}><input type="checkbox" checked={geprueft} onChange={e => setGeprueft(e.target.checked)} /> <b>Per Foto gelesen.</b> Ich habe jedes Feld mit dem Buch abgeglichen. Erst dann lässt sich speichern.</label>}
         {rohText && <details><summary className="mut">Erkannter Text (zum Prüfen und Korrigieren)</summary>
           <textarea rows={8} style={{ width: '100%' }} value={rohText} onChange={e => setRohText(e.target.value)} />
           <button onClick={() => fuelle(offen, rohText)}>Felder aus diesem Text neu füllen</button></details>}
@@ -119,7 +122,7 @@ export default function Teilen({ heldName, gruppe, setGruppe, zugang, setZugang,
               <Sel value={zf.schadenArt} onChange={e => setZf({ ...zf, schadenArt: e.target.value as ZauberFormular['schadenArt'] })}><option value="">Art</option><option value="LeP">LeP (mit Rüstung)</option><option value="direkt">direkt</option><option value="AuP">AuP</option></Sel></div>
             <textarea rows={4} placeholder="Wirkung (Text aus dem Buch)" value={zf.wirkung} onChange={e => setZf({ ...zf, wirkung: e.target.value })} />
             {inp(zf.quelle, v => setZf({ ...zf, quelle: v }), 'Quelle (z. B. Liber Cantiones S. 123)')}
-            <div className="row">{gruppe && zugang && <button className="on" disabled={busy || !zf.name.trim()} onClick={() => senden('zauber', formularZuZauber(zf))}>Für alle speichern</button>}<button className={gruppe && zugang ? '' : 'on'} disabled={busy || !zf.name.trim()} onClick={() => lokalSpeichern('zauber', formularZuZauber(zf))}>Nur für mich speichern</button><button onClick={() => setOffen('')}>Abbrechen</button></div>
+            <div className="row">{gruppe && zugang && <button className="on" disabled={gesperrt || busy || !zf.name.trim()} onClick={() => senden('zauber', formularZuZauber(zf))}>Für alle speichern</button>}<button className={gruppe && zugang ? '' : 'on'} disabled={gesperrt || busy || !zf.name.trim()} onClick={() => lokalSpeichern('zauber', formularZuZauber(zf))}>Nur für mich speichern</button><button onClick={() => setOffen('')}>Abbrechen</button></div>
           </div>
         ) : (
           <div className="row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
@@ -127,7 +130,7 @@ export default function Teilen({ heldName, gruppe, setGruppe, zugang, setZugang,
             <div className="row">{inp(sf.kosten ?? '', v => setSf({ ...sf, kosten: v }), 'Kosten (AP)', '30%')}{inp(sf.voraussetzungen ?? '', v => setSf({ ...sf, voraussetzungen: v }), 'Voraussetzungen', '65%')}</div>
             <textarea rows={4} placeholder="Wirkung (Text aus dem Buch)" value={sf.wirkung} onChange={e => setSf({ ...sf, wirkung: e.target.value })} />
             {inp(sf.quelle ?? '', v => setSf({ ...sf, quelle: v }), 'Quelle (z. B. Seite im Buch)')}
-            <div className="row">{gruppe && zugang && <button className="on" disabled={busy || !sf.name.trim() || !sf.wirkung.trim()} onClick={() => senden('sf', Object.fromEntries(Object.entries(sf).filter(([, v]) => String(v).trim())) as unknown as SfKorrektur)}>Für alle speichern</button>}<button className={gruppe && zugang ? '' : 'on'} disabled={busy || !sf.name.trim() || !sf.wirkung.trim()} onClick={() => lokalSpeichern('sf', Object.fromEntries(Object.entries(sf).filter(([, v]) => String(v).trim())) as unknown as SfKorrektur)}>Nur für mich speichern</button><button onClick={() => setOffen('')}>Abbrechen</button></div>
+            <div className="row">{gruppe && zugang && <button className="on" disabled={gesperrt || busy || !sf.name.trim() || !sf.wirkung.trim()} onClick={() => senden('sf', Object.fromEntries(Object.entries(sf).filter(([, v]) => String(v).trim())) as unknown as SfKorrektur)}>Für alle speichern</button>}<button className={gruppe && zugang ? '' : 'on'} disabled={gesperrt || busy || !sf.name.trim() || !sf.wirkung.trim()} onClick={() => lokalSpeichern('sf', Object.fromEntries(Object.entries(sf).filter(([, v]) => String(v).trim())) as unknown as SfKorrektur)}>Nur für mich speichern</button><button onClick={() => setOffen('')}>Abbrechen</button></div>
           </div>
         )}
       </div>
