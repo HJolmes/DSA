@@ -9,6 +9,7 @@ import { gleicherZauber } from '../lib/regeln'
 import { lerneZauber } from '../lib/steigern'
 import { abgeleitet, normProbe } from '../lib/calc'
 import { patch, type P } from './props'
+import Sel from './Sel'
 
 const key = (a: PostenArt, n: string) => `${a}:${n}`
 const WARN = <span className="pill" title="Aus Excel-Blatt/Vault, nicht aus deinem Buch bestätigt">⚠ abgleichen</span>
@@ -19,6 +20,7 @@ function herunterladen(name: string, inhalt: string, typ: string) {
 export default function Steigern({ s, setS, regeln }: P) {
   const h = s.held
   const [ziele, setZiele] = useState<Record<string, number>>({})
+  const [suche, setSuche] = useState('')
   const [akt, setAkt] = useState(''), [aktSE, setAktSE] = useState(false)
   const [apAdd, setApAdd] = useState(0)
   const [begForm, setBegForm] = useState({ was: 'begabung' as 'begabung' | 'unfaehig', typ: 'talente', name: '' })
@@ -66,7 +68,11 @@ export default function Steigern({ s, setS, regeln }: P) {
     if (art === 'talent') patch(setS, { talente: h.talente.map(t => (t.name === name ? { ...t, skt: col } : t)) })
     if (art === 'sprache') patch(setS, { sprachen: h.sprachen.map(t => (t.name === name ? { ...t, skt: col } : t)) })
   }
-  const gruppen = [...new Set(zeilen.map(z => z.gruppe))]
+  const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss')
+  const sq = norm(suche.trim())
+  // Suche blendet nur Zeilen aus; geplante Ziele bleiben im Plan, auch wenn ihre Zeile gerade nicht sichtbar ist
+  const sichtbar = sq ? zeilen.filter(z => norm(z.titel).includes(sq) || norm(z.gruppe).includes(sq)) : zeilen
+  const gruppen = [...new Set(sichtbar.map(z => z.gruppe))]
   const log = mitIds(s.log).slice().reverse()
   const nl = s.log.length ? s.log.reduce((a, e) => a + e.ap, 0) : 0
 
@@ -100,18 +106,24 @@ export default function Steigern({ s, setS, regeln }: P) {
           <span>AP frei: <b className="big">{s.apFrei}</b></span>
           <label>AP gutschreiben <input type="number" value={apAdd} onChange={e => setApAdd(Number(e.target.value))} /></label>
           <button disabled={!apAdd} onClick={() => { setS(x => ({ ...x, apFrei: x.apFrei + apAdd })); setApAdd(0) }}>+ AP</button>
-          <label>Lernmethode <select value={s.lernmethode ?? 'normal'} onChange={e => setS(x => ({ ...x, lernmethode: e.target.value as Lernmethode }))}>
-            {(Object.keys(METHODEN) as Lernmethode[]).map(m => <option key={m} value={m}>{METHODEN[m]}</option>)}</select></label>
+          <label>Lernmethode <Sel value={s.lernmethode ?? 'normal'} onChange={e => setS(x => ({ ...x, lernmethode: e.target.value as Lernmethode }))}>
+            {(Object.keys(METHODEN) as Lernmethode[]).map(m => <option key={m} value={m}>{METHODEN[m]}</option>)}</Sel></label>
           {(s.lernmethode ?? 'normal') !== 'normal' && WARN}
           <button disabled={!s.log.length} onClick={() => setS(zuruecknehmenLetzte)}>↶ Letzte Steigerung zurück</button>
+        </div>
+        <div className="row" style={{ marginTop: 6 }}>
+          <input type="search" placeholder="Suchen: Talent, Zauber, Kampftalent …" value={suche} onChange={e => setSuche(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
+          {suche && <button onClick={() => setSuche('')}>✕ Suche löschen</button>}
+          {sq && <span className="mut">{sichtbar.length} von {zeilen.length} Posten{geplant.some(x => !sichtbar.includes(x.z)) && ' (geplante Ziele außerhalb der Suche zählen weiter)'}</span>}
         </div>
         <p className="mut">Gilt für Talente, Sprachen, Kampftalente und Zauber, nicht für Eigenschaften und Zukäufe. Aus dem Excel-Blatt bestätigt: Steigerungstabelle, Zukauf-Spalten (LeP H, AuP E, AsP G, MR H) und Höchstwerte, Aktivierung = Faktor × 5. {WARN} Alles andere (Lehrmeister, Selbststudium, Begabung, Unfähigkeit, SE, Zeitaufwand) stammt aus der Vault: bitte mit deinem Buch abgleichen. Zeit: 1 ZE pro AP (Zauber ½), höchstens {4} ZE pro Tag, nur zur Information.</p>
       </div>
 
+      {sq && !gruppen.length && <div className="card mut">Keine Treffer für „{suche}“.</div>}
       {gruppen.map(g => (
         <div className="card" key={g}><h2>{g}{['Eigenschaften', 'Zukäufe'].includes(g) ? '' : <> {WARN}</>}</h2>
           <table><thead><tr><th>Wert</th><th className="n">Aktuell</th><th className="n">Max</th><th>Spalte</th><th className="n">+1 kostet</th><th title="Spezielle Erfahrung">SE</th><th className="n">Ziel</th><th className="n">Kosten</th><th className="n">ZE</th><th /></tr></thead><tbody>
-            {zeilen.filter(z => z.gruppe === g).map(z => {
+            {sichtbar.filter(z => z.gruppe === g).map(z => {
               const info = postenInfo(s, z.art, z.name)!
               const n1 = plan(s, z.art, z.name, info.wert + 1)
               const k = key(z.art, z.name), ziel = ziele[k]
@@ -124,7 +136,7 @@ export default function Steigern({ s, setS, regeln }: P) {
                   <td className="n big">{info.wert}</td>
                   <td className="n mut" title={info.maxHinweis}>{info.max ?? '–'}</td>
                   <td>{info.basis ? <span title={sp?.teile?.join(' · ') ?? ''}>{sp?.spalte ?? info.basis}</span>
-                    : <select value="" onChange={e => setSkt(z.art, z.name, e.target.value as SktCol)}><option value="">wählen</option>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</select>}</td>
+                    : <Sel value="" onChange={e => setSkt(z.art, z.name, e.target.value as SktCol)}><option value="">wählen</option>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</Sel>}</td>
                   <td className="n">{n1.fehler ? <span className="mut" title={n1.fehler}>–</span> : n1.summe}</td>
                   <td>{sePost && <input type="checkbox" checked={info.se} title="Spezielle Erfahrung: nächste Steigerung eine Spalte billiger, danach verbraucht" onChange={e => setS(x => setzeSE(x, z.art as 'talent', z.name, e.target.checked))} />}</td>
                   <td className="n"><input type="number" placeholder={String(info.wert + 1)} value={ziel ?? ''} onChange={e => { const v = e.target.value; setZiele(x => { const { [k]: _o, ...r } = x; return v === '' ? r : { ...r, [k]: Number(v) } }) }} /></td>
@@ -144,8 +156,8 @@ export default function Steigern({ s, setS, regeln }: P) {
 
       <div className="card"><h2>Spezialtalent aktivieren {WARN}</h2>
         <div className="row">
-          <select value={akt} onChange={e => setAkt(e.target.value)}><option value="">Talent wählen …</option>
-            {STANDARD_TALENTE.filter(v => v.typ === 'S' && !h.talente.some(t => t.name === v.name)).map(v => <option key={v.name} value={v.name}>{v.group}: {v.name}</option>)}</select>
+          <Sel value={akt} onChange={e => setAkt(e.target.value)}><option value="">Talent wählen …</option>
+            {STANDARD_TALENTE.filter(v => v.typ === 'S' && !h.talente.some(t => t.name === v.name)).map(v => <option key={v.name} value={v.name}>{v.group}: {v.name}</option>)}</Sel>
           <label><input type="checkbox" checked={aktSE} onChange={e => setAktSE(e.target.checked)} /> mit SE (eine Spalte billiger)</label>
           {akt && (() => { const k = aktivierungsKosten(s, akt, aktSE); return k ? <><span>Kosten: <b>{k.kosten}</b> AP (Spalte {k.spalte}, Zeile „Akt.“)</span>
             <button disabled={k.kosten > s.apFrei} onClick={() => { setS(x => aktiviereTalent(x, akt, aktSE) ?? x); setAkt('') }}>Aktivieren</button></> : null })()}
@@ -158,8 +170,8 @@ export default function Steigern({ s, setS, regeln }: P) {
             {Object.entries((h[w] ?? {}) as Record<string, string[]>).flatMap(([typ, l]) => l.map(n => <span className="pill" key={typ + n}>{typ === 'gruppen' ? 'Talentgruppe' : typ === 'merkmale' ? 'Merkmal' : typ === 'zauber' ? 'Zauber' : 'Talent'}: {n} <button onClick={() => delBeg(w, typ, n)}>×</button></span>))}
             {!Object.values((h[w] ?? {}) as Record<string, string[]>).some(l => l.length) && <span className="mut">keine</span>}</div>))}
         <div className="row" style={{ marginTop: 8 }}>
-          <select value={begForm.was} onChange={e => setBegForm({ ...begForm, was: e.target.value as 'begabung' })}><option value="begabung">Begabung</option><option value="unfaehig">Unfähigkeit</option></select>
-          <select value={begForm.typ} onChange={e => setBegForm({ ...begForm, typ: e.target.value })}><option value="talente">Talent</option><option value="gruppen">Talentgruppe</option><option value="merkmale">Merkmal</option>{begForm.was === 'begabung' && <option value="zauber">Zauber</option>}</select>
+          <Sel value={begForm.was} onChange={e => setBegForm({ ...begForm, was: e.target.value as 'begabung' })}><option value="begabung">Begabung</option><option value="unfaehig">Unfähigkeit</option></Sel>
+          <Sel value={begForm.typ} onChange={e => setBegForm({ ...begForm, typ: e.target.value })}><option value="talente">Talent</option><option value="gruppen">Talentgruppe</option><option value="merkmale">Merkmal</option>{begForm.was === 'begabung' && <option value="zauber">Zauber</option>}</Sel>
           <input list="beg-vorschlag" placeholder="Name (z. B. Schaden, Sprachen, Klettern)" value={begForm.name} onChange={e => setBegForm({ ...begForm, name: e.target.value })} />
           <datalist id="beg-vorschlag">{[...h.talente.map(t => t.name), 'Körperlich', 'Gesellschaft', 'Natur', 'Wissen', 'Handwerk', 'Sprachen', 'Kampf', ...h.zauber.map(z => z.name)].map(n => <option key={n} value={n} />)}</datalist>
           <button disabled={!begForm.name.trim()} onClick={addBeg}>+</button></div></div>
@@ -168,10 +180,10 @@ export default function Steigern({ s, setS, regeln }: P) {
         <p className="mut">Ritualkenntnis: Spalte E (Alchimisten/Scharlatane D), Maximum Leiteigenschaft +3. Liturgiekenntnis: Spalte F, Maximum IN +3. Steigern in der Tabelle oben („Kenntnisse“).</p>
         <div className="row">
           <input placeholder="Name (z. B. Ritualkenntnis Gildenmagie)" value={kForm.name} onChange={e => setKForm({ ...kForm, name: e.target.value })} />
-          <select value={kForm.art} onChange={e => setKForm({ ...kForm, art: e.target.value as 'ritual', skt: e.target.value === 'ritual' ? 'E' : 'F' })}><option value="ritual">Ritualkenntnis</option><option value="liturgie">Liturgiekenntnis</option></select>
-          {kForm.art === 'ritual' && <label>Leiteigenschaft <select value={kForm.leit} onChange={e => setKForm({ ...kForm, leit: e.target.value as Attr })}>{ATTRS.map(a => <option key={a}>{a}</option>)}</select></label>}
+          <Sel value={kForm.art} onChange={e => setKForm({ ...kForm, art: e.target.value as 'ritual', skt: e.target.value === 'ritual' ? 'E' : 'F' })}><option value="ritual">Ritualkenntnis</option><option value="liturgie">Liturgiekenntnis</option></Sel>
+          {kForm.art === 'ritual' && <label>Leiteigenschaft <Sel value={kForm.leit} onChange={e => setKForm({ ...kForm, leit: e.target.value as Attr })}>{ATTRS.map(a => <option key={a}>{a}</option>)}</Sel></label>}
           <label>TaW <input type="number" value={kForm.taw} onChange={e => setKForm({ ...kForm, taw: Number(e.target.value) })} /></label>
-          <label>Spalte <select value={kForm.skt} onChange={e => setKForm({ ...kForm, skt: e.target.value as SktCol })}>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</select></label>
+          <label>Spalte <Sel value={kForm.skt} onChange={e => setKForm({ ...kForm, skt: e.target.value as SktCol })}>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</Sel></label>
           <button disabled={!kForm.name.trim()} onClick={() => { patch(setS, { kenntnisse: [...(h.kenntnisse ?? []), { name: kForm.name.trim(), art: kForm.art, taw: kForm.taw, skt: kForm.skt, leit: kForm.art === 'ritual' ? kForm.leit : undefined }] }); setKForm({ ...kForm, name: '' }) }}>+</button></div>
         {(h.kenntnisse ?? []).map(k => <span className="pill" key={k.name}>{k.name} {k.taw} ({k.skt}) <button onClick={() => patch(setS, { kenntnisse: (h.kenntnisse ?? []).filter(x => x.name !== k.name) })}>×</button></span>)}</div>
 
@@ -186,7 +198,7 @@ export default function Steigern({ s, setS, regeln }: P) {
             <td className="n">{abbauKosten('schlecht', x.gp, selbst)} AP</td><td><button disabled={x.gp <= 0 || abbauKosten('schlecht', x.gp, selbst) > s.apFrei} onClick={() => setS(st => baueAb(st, 'schlecht', x.name, selbst) ?? st)}>−1 abbauen</button></td></tr>)}
         </tbody></table>
         <div className="row">
-          <select value={nForm.art} onChange={e => setNForm({ ...nForm, art: e.target.value as 'nachteil' })}><option value="schlecht">Schlechte Eigenschaft</option><option value="nachteil">Nachteil</option></select>
+          <Sel value={nForm.art} onChange={e => setNForm({ ...nForm, art: e.target.value as 'nachteil' })}><option value="schlecht">Schlechte Eigenschaft</option><option value="nachteil">Nachteil</option></Sel>
           <input placeholder="Name" value={nForm.name} onChange={e => setNForm({ ...nForm, name: e.target.value })} />
           <label>GP <input type="number" value={nForm.gp} onChange={e => setNForm({ ...nForm, gp: Number(e.target.value) })} /></label>
           {nForm.art === 'schlecht' && <label>Wert <input type="number" value={nForm.wert} onChange={e => setNForm({ ...nForm, wert: Number(e.target.value) })} /></label>}

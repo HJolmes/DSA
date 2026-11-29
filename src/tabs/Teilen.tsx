@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Regeldaten, SfKorrektur } from '../lib/regeln'
 import type { Korrektur, Korrekturen } from '../lib/korrekturen'
 import { bereinigeCode, erstelleGruppe, erzeugeCode, formularZuZauber, holeEintraege, LEERES_FORMULAR, loescheEintrag, sendeEintrag, speichereZugang, STANDARD_URL, zauberZuFormular, type GEintrag, type Gruppe, type Zugang, type ZauberFormular } from '../lib/teilen'
+import Sel from './Sel'
 
 interface P { heldName: string | null; gruppe: Gruppe | null; setGruppe: (g: Gruppe | null) => void; zugang: Zugang | null; setZugang: (z: Zugang | null) => void; eintraege: GEintrag[]; sync: (z: Zugang, code: string) => Promise<string>; regeln: Regeldaten | null; korr: Korrekturen | null }
 const WARN = 'ACHTUNG: Das ändert die Daten für ALLE in der Gruppe.'
@@ -118,7 +119,7 @@ export default function Teilen({ heldName, gruppe, setGruppe, zugang, setZugang,
             <div className="row">{inp(zf.wirkungsdauer, v => setZf({ ...zf, wirkungsdauer: v }), 'Wirkungsdauer', '45%')}{inp(zf.ziel, v => setZf({ ...zf, ziel: v }), 'Ziel', '45%')}</div>
             {inp(zf.repraesentationen, v => setZf({ ...zf, repraesentationen: v }), 'Repräsentationen mit Verbreitung (z. B. Mag 5, Hex 3)')}
             <div className="row">{inp(zf.schadenFormel, v => setZf({ ...zf, schadenFormel: v }), 'Schadensformel (z. B. 1W6+ZfP*), nur bei Schadenszaubern', '60%')}
-              <select value={zf.schadenArt} onChange={e => setZf({ ...zf, schadenArt: e.target.value as ZauberFormular['schadenArt'] })}><option value="">Art</option><option value="LeP">LeP (mit Rüstung)</option><option value="direkt">direkt</option><option value="AuP">AuP</option></select></div>
+              <Sel value={zf.schadenArt} onChange={e => setZf({ ...zf, schadenArt: e.target.value as ZauberFormular['schadenArt'] })}><option value="">Art</option><option value="LeP">LeP (mit Rüstung)</option><option value="direkt">direkt</option><option value="AuP">AuP</option></Sel></div>
             <textarea rows={4} placeholder="Wirkung (Text aus dem Buch)" value={zf.wirkung} onChange={e => setZf({ ...zf, wirkung: e.target.value })} />
             {inp(zf.quelle, v => setZf({ ...zf, quelle: v }), 'Quelle (z. B. Liber Cantiones S. 123)')}
             <div className="row"><button className="on" disabled={busy || !zf.name.trim()} onClick={() => senden('zauber', formularZuZauber(zf))}>Für alle speichern</button><button onClick={() => setOffen('')}>Abbrechen</button></div>

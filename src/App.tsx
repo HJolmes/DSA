@@ -19,6 +19,7 @@ import Steigern from './tabs/Steigern'
 import { ladeRegeldaten, neuesteVersion, regelnLaden, regelnSpeichern, korrekturenLaden, korrekturenSpeichern, kvLaden, kvSpeichern, type Regeldaten } from './lib/regeln'
 import { istKorrekturen, zusammenfuehren, type Korrekturen } from './lib/korrekturen'
 import { gruppeZuKorrekturen, holeEintraege, kombiniere, ladeZugang, speichereZugang, type GEintrag, type Gruppe, type Zugang } from './lib/teilen'
+import Sel from './tabs/Sel'
 
 const TABS = ['Bogen', 'Talente', 'Zauber', 'Kampf', 'Steigern', 'Würfler', 'Regeln'] as const
 type Tab = (typeof TABS)[number]
@@ -222,7 +223,7 @@ export default function App() {
     <>
       <header>
         {index.helden.length > 1
-          ? <select value={aktivId ?? ''} onChange={e => wechselZu(e.target.value)} title="Held wechseln" style={{ fontWeight: 700, color: 'var(--acc)', maxWidth: 220 }}>{index.helden.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</select>
+          ? <Sel value={aktivId ?? ''} onChange={e => wechselZu(e.target.value)} title="Held wechseln" style={{ fontWeight: 700, color: 'var(--acc)', maxWidth: 220 }}>{index.helden.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</Sel>
           : <h1>{s.held.name}</h1>}
         <button data-tour="helden" className={verwalten ? 'on' : ''} onClick={() => setVerwalten(v => !v)} title="Helden verwalten und hinzufügen">Helden ({index.helden.length})</button>
         <nav data-tour="tabs">{TABS.map(t => <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</nav>
