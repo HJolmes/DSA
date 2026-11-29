@@ -30,6 +30,16 @@ export interface Unfaehigkeiten { talente: string[]; gruppen: string[]; merkmale
 export interface Kenntnis { name: string; art: 'ritual' | 'liturgie'; taw: number; skt: SktCol; leit?: Attr }
 /** Nachteil (gp = GP-Wert) oder schlechte Eigenschaft (wert = aktueller Wert, gp = GP-Wert pro Punkt). */
 export interface Abbaubar { name: string; gp: number; wert?: number }
+/** Werte des Vertrauten (Excel-Blatt „Eigenschaften“, Block Vertrautentier). */
+export type VWert = 'MU' | 'KL' | 'IN' | 'CH' | 'FF' | 'GE' | 'KO' | 'KK' | 'LE' | 'AE' | 'AU' | 'ATBiss' | 'ATAndere' | 'PA' | 'MR' | 'GS'
+/** Vertrautentier einer Hexe/Geode/Schamanin u. Ä.: verbindung = Anheben bei der Verbindung, zukauf = mit Vertrauten-AP gekauft. */
+export interface Vertrauter {
+  art: string; unterart?: string; name: string; macht: boolean
+  verbindung: Partial<Record<VWert, number>>; zukauf: Partial<Record<VWert, number>>
+  rituale: string[]; rkZukauf?: number; lo?: number; notizen?: string
+}
+/** Tierischer Begleiter (Reittier, Hund …) aus der Begleiter-Tabelle des Blatts „Ausrüstung“. */
+export interface Begleiter { name: string; art: string; notizen?: string }
 export interface Held {
   name: string; spieler: string; rasse: string; kultur: string; profession: string
   geschlecht: string; tsatag: string; groesse: string; gewicht: string; haar: string; augen: string
@@ -44,6 +54,7 @@ export interface Held {
   ausruestung: string[]
   abgeleitet: Record<string, { bogen: number; mod: number } | number>
   zukauf?: Zukauf; begabungen?: Begabungen; unfaehigkeiten?: Unfaehigkeiten
+  vertrauter?: Vertrauter; begleiter?: Begleiter[]
   kenntnisse?: Kenntnis[]; nachteile?: Abbaubar[]; schlechteEigenschaften?: Abbaubar[]
 }
 export interface Status { lep: number; aup: number; asp: number; wunden: number }

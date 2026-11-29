@@ -15,13 +15,14 @@ import Zauber from './tabs/Zauber'
 import Kampf from './tabs/Kampf'
 import Wuerfler from './tabs/Wuerfler'
 import Regeln from './tabs/Regeln'
+import BegleiterTab from './tabs/Begleiter'
 import Steigern from './tabs/Steigern'
 import { ladeRegeldaten, neuesteVersion, regelnLaden, regelnSpeichern, korrekturenLaden, korrekturenSpeichern, kvLaden, kvSpeichern, type Regeldaten } from './lib/regeln'
 import { istKorrekturen, zusammenfuehren, type Korrekturen } from './lib/korrekturen'
 import { gruppeZuKorrekturen, holeEintraege, kombiniere, ladeZugang, speichereZugang, type GEintrag, type Gruppe, type Zugang } from './lib/teilen'
 import Sel from './tabs/Sel'
 
-const TABS = ['Bogen', 'Talente', 'Zauber', 'Kampf', 'Steigern', 'Würfler', 'Regeln'] as const
+const TABS = ['Bogen', 'Talente', 'Zauber', 'Kampf', 'Steigern', 'Begleiter', 'Würfler', 'Regeln'] as const
 type Tab = (typeof TABS)[number]
 
 /** Speicher des Browsers; fällt auf einen flüchtigen Ersatz zurück, wenn der Zugriff gesperrt ist. */
@@ -263,6 +264,7 @@ export default function App() {
         {tab === 'Zauber' && <Zauber s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Kampf' && <Kampf s={s} setS={upd} edit={edit} />}
         {tab === 'Steigern' && <Steigern s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
+        {tab === 'Begleiter' && <BegleiterTab s={s} setS={upd} edit={edit} />}
         {tab === 'Würfler' && <Wuerfler s={s} />}
         {tab === 'Regeln' && <Regeln regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} heldName={s?.held.name ?? null} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} gEintraege={gEintraege} gSync={gSync} regelnAlle={regelnAlle} />}
       </main>

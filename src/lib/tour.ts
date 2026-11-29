@@ -1,6 +1,6 @@
 import type { StorageLike } from './helden'
 
-export type TourTab = 'Bogen' | 'Talente' | 'Zauber' | 'Kampf' | 'Steigern' | 'Würfler' | 'Regeln'
+export type TourTab = 'Bogen' | 'Talente' | 'Zauber' | 'Kampf' | 'Steigern' | 'Begleiter' | 'Würfler' | 'Regeln'
 export type Geraet = 'android' | 'ios' | 'pc'
 /** Was auf diesem Gerät/Browser tatsächlich geht. Schritte und Texte zeigen nur Funktionen, die hier funktionieren. */
 export interface Umgebung { geraet: Geraet; dateiSicherung: boolean; chromium: boolean; installiert: boolean }
@@ -21,6 +21,7 @@ export const SCHRITTE: TourSchritt[] = [
   { id: 'zauber', titel: 'Zauber', anker: 'zauber', tab: 'Zauber', text: 'ZfW, Kosten und Dauer je Zauber. ⚔ würfelt den Schaden, ℹ zeigt Details und Varianten. „Buch“ heißt: Werte aus deinen eigenen Buchseiten. „⚠ Vault“ ist nur eine Zusammenfassung und kann von deinem Buch abweichen.' },
   { id: 'kampf', titel: 'Kampf', anker: 'waffen', tab: 'Kampf', text: 'Attacke und Parade je Waffe, mit Behinderung und Wunden. „AT“ und „PA“ würfeln gegen den Wert, ⚔ würfelt den Schaden mit KK-Bonus und Rüstung des Ziels.' },
   { id: 'steigern', titel: 'Steigern', anker: 'steigern', tab: 'Steigern', text: 'Hier verwaltest du AP und Lernmethode. In der Spalte „Ziel“ trägst du Zielwerte ein und buchst mehrere Steigerungen auf einmal. Weiter unten: Zukäufe, Begabung, Abbau, Steigerungsvorschlag und das Protokoll, in dem sich Einträge einzeln zurücknehmen lassen.' },
+  { id: 'begleiter', titel: 'Begleiter', anker: 'begleiter', tab: 'Begleiter', text: 'Vertrautentier (z. B. einer Hexe) mit Werten, Verbindung, Zukauf mit Vertrauten-AP und Vertrautenmagie, dazu tierische Begleiter wie Reittiere. Rechenregeln wie im Excel-Blatt.' },
   { id: 'wuerfler', titel: 'Würfler', anker: 'wuerfler', tab: 'Würfler', text: 'Freie Probe mit drei Eigenschaften, TaW/ZfW und Erschwernis, dazu Einzelwürfel.' },
   { id: 'regeln', titel: 'Regeldaten und Korrekturen', anker: 'regeln', tab: 'Regeln', text: 'Hier lädst du die Regeldaten der DSA-Vault (Zauber, SF), sicherst und aktualisierst sie. Eigene Buchwerte lädst du als Korrekturen: Sie haben Vorrang vor der Vault.' },
   { id: 'installieren', titel: 'Als App installieren', wenn: u => !u.installiert && (u.geraet !== 'pc' || u.chromium), text: 'Du kannst den Heldenbogen wie eine App installieren. Er startet dann im eigenen Fenster und funktioniert nach dem ersten Laden auch ohne Netz.' },

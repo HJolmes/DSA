@@ -84,6 +84,16 @@ Zauberwerte aus dem eigenen Buch (Datei `dsa41-korrekturen.json`, Typ `korrektur
 - **Schadenszauber-Vergleich:** AsP-Kosten, erwarteter Schaden (RS 0/3/6), AsP pro Schaden und Rüstungseinfluss. Es zählen nur Buchwerte aus den Korrekturen; reine Vault-Werte sind als „⚠ Vault, bitte mit dem Buch abgleichen“ markiert. Zauber mit `vergleich: false` in der Schadensregel (z. B. Respondami) erscheinen nicht.
 - **SF-Wirkung:** wird nur gezeigt, wenn Buchwerte vorliegen (Korrekturen-Datei, Feld `sf`: `{ name, wirkung, quelle }`). Für Konzentrationsstärke und Astrale Meditation fragt das Tool sonst nach der Buchseite.
 
+## Begleiter (Vertrautentier, Reittiere)
+
+Tab „Begleiter“, Regeln und Tabellen wie im Excel-Heldenblatt (Blatt „Eigenschaften“, Block Vertrautentier, und „Ausrüstung“, Begleiter-Tabelle). Bitte mit dem Buch abgleichen.
+
+- **Vertrautentier:** 14 Arten mit Startwerten, Rasse, Machtvoller Vertrauter, Anheben bei der Verbindung (Kosten, Höchstwerte, Fehlermeldungen), Zukauf mit Vertrauten-AP (¼ der Helden-AP, Spalte F der Steigerungstabelle), Vertrautenmagie (12 Rituale, Zwiegespräch/Krötenschlag kostenlos), GP-Wert.
+- **Tierische Begleiter:** Tabelle mit Reit- und Haustieren, Werte kommen aus der Auswahl.
+- **Excel-Import** liest Art, Werte und Rituale mit; der Bogen braucht dafür keinen Bearbeiten-Modus.
+- Abweichungen: Im Excel-Blatt nutzt die Anheben-Formel bei IN den Höchstwert von MU; hier gilt der Höchstwert von IN. Die Steigerungstabelle endet hier bei Wert 31.
+- Die Tabellen stammen aus dem Excel-Blatt, nicht aus dem Buch (gleiche Grauzone wie die Steigerungstabelle).
+
 ## Foto/Scan (OCR)
 
 Im Formular „Zauber eintragen“ / „SF eintragen“ liest „📷 Foto/Scan lesen“ ein Foto einer Buchseite und füllt die Felder vor (Probe, Zauberdauer, Kosten, Reichweite, Zielobjekt, Wirkungsdauer, Merkmale, Komplexität, Verbreitung, Wirkung). Die Erkennung läuft **im Browser** (Tesseract.js, deutsches Modell), ohne Server, ohne Kosten und ohne GitHub Actions; das Foto verlässt das Gerät nicht.
