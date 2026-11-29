@@ -4,7 +4,7 @@ import { normalisieren, herunterladen } from './lib/storage'
 import { aktiverHeld, dupliziereHeld, fuegeHeldHinzu, heldKey, KEY_INDEX, ladeHeld, ladeIndex, loescheHeld, migriereAlt, setzeAktiv, speichereHeld, type Index, type StorageLike } from './lib/helden'
 import HeldenTab from './tabs/Helden'
 import Tour, { type TourEnde } from './tabs/Tour'
-import { markiereTourGesehen, schalteTourAus, schalteTourAn, schritteFuer, sollAutomatischStarten, tourAus } from './lib/tour'
+import { markiereTourGesehen, schalteTourAus, schalteTourAn, erkenneUmgebung, schritteFuer, sollAutomatischStarten, tourAus } from './lib/tour'
 import { ausHeldenblatt } from './lib/heldenblatt'
 import { istRegeldaten } from './lib/regeln'
 import { neuerHeld } from './lib/neu'
@@ -218,7 +218,7 @@ export default function App() {
         <button onClick={() => { setVerwalten(false); setTour({ neu: false }) }} title="Geführte Tour durch den Heldenbogen">Tour</button>
         {input}
       </header>
-      {tour && <Tour schritte={schritteFuer(tour.neu)} onTab={setTab} onEnde={tourEnde} nichtMehrVorgabe={tourAus(LS)} />}
+      {tour && <Tour schritte={schritteFuer(tour.neu, erkenneUmgebung())} onTab={setTab} onEnde={tourEnde} nichtMehrVorgabe={tourAus(LS)} />}
       <main>
         {verwalten && <HeldenTab helden={index.helden} aktiv={aktivId} st={LS}
           onOeffnen={id => { wechselZu(id); setVerwalten(false) }}
@@ -233,12 +233,12 @@ export default function App() {
             <button onClick={() => setHinweise([])}>Ausblenden</button></div>)}
         <div data-tour="sicherung" className={'card row ' + (ungesichert ? 'warn' : '')}>
           <span>{ungesichert ? <b className="bad">● Nicht gesichert</b> : <b className="ok">✓ Gesichert{zeit ? ` (${zeit})` : ''}</b>}</span>
-          <span className="mut">Browser-Speicher: automatisch. {handle && erlaubt ? `Datei „${handle.name}“: automatisch.` : 'Datei-Sicherung: aus.'}</span>
+          <span className="mut">Browser-Speicher: automatisch.{dateiSicherungMoeglich() && (handle && erlaubt ? ` Datei „${handle.name}“: automatisch.` : ' Datei-Sicherung: aus.')}</span>
           <span style={{ flex: 1 }} />
           {dateiSicherungMoeglich() ? (
             handle ? (erlaubt ? <button onClick={dateiLoesen}>Datei-Sicherung beenden</button> : <button className="on" onClick={dateiErlauben}>Sicherungsdatei „{handle.name}“ wieder verbinden</button>)
               : <button onClick={dateiVerbinden}>Auto-Sicherung in Datei …</button>
-          ) : <span className="mut">Auto-Sicherung in Datei nur in Chrome/Edge am PC. Hier: nach dem Spielen „Export“.</span>}
+          ) : null}
         </div>
         {edit && <p className="mut">Bearbeiten-Modus: Änderungen kosten keine AP.</p>}
         {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regelnAlle} />}

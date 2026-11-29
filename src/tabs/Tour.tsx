@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { erkenneGeraet, hinweisFuer, type TourSchritt, type TourTab } from '../lib/tour'
+import { erkenneUmgebung, hinweisFuer, type TourSchritt, type TourTab } from '../lib/tour'
 
 export type TourEnde = 'fertig' | 'ueberspringen'
 interface Props { schritte: TourSchritt[]; onTab: (t: TourTab) => void; onEnde: (art: TourEnde, nichtMehrAutomatisch: boolean) => void; nichtMehrVorgabe?: boolean }
@@ -14,7 +14,7 @@ export default function Tour({ schritte, onTab, onEnde, nichtMehrVorgabe = false
   const karte = useRef<HTMLDivElement>(null)
   const weiter = useRef<HTMLButtonElement>(null)
   const sch = schritte[i], letzter = i === schritte.length - 1
-  const hinweis = typeof navigator !== 'undefined' ? hinweisFuer(sch.id, erkenneGeraet(navigator.userAgent, navigator.maxTouchPoints)) : null
+  const hinweis = typeof navigator !== 'undefined' ? hinweisFuer(sch.id, erkenneUmgebung().geraet) : null
   const eng = typeof window !== 'undefined' && window.innerWidth < 640
 
   const messen = () => {

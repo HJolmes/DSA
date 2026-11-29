@@ -103,7 +103,7 @@ export default function Teilen({ heldName, gruppe, setGruppe, zugang, setZugang,
           {korr && <button disabled={busy} onClick={hochladen}>Eigene Korrekturen hochladen</button>}
           <button onClick={verlassen}>Gruppe verlassen</button>
         </div>
-        <p className="mut" style={{ marginTop: 6 }}>Gruppen-Code zum Weitergeben: {zeigeCode ? <><code>{code}</code> <button onClick={() => { navigator.clipboard?.writeText(code); setMsg('Code kopiert.') }}>Kopieren</button> <button onClick={() => setZeigeCode(false)}>Verbergen</button></> : <button onClick={() => setZeigeCode(true)}>Anzeigen</button>} Wer den Code kennt, kann lesen und schreiben.</p>
+        <p className="mut" style={{ marginTop: 6 }}>Gruppen-Code zum Weitergeben: {zeigeCode ? <><code>{code}</code> {typeof navigator !== 'undefined' && navigator.clipboard && <button onClick={() => { navigator.clipboard.writeText(code).then(() => setMsg('Code kopiert.'), () => setMsg('Kopieren nicht möglich, bitte Code markieren.')) }}>Kopieren</button>} <button onClick={() => setZeigeCode(false)}>Verbergen</button></> : <button onClick={() => setZeigeCode(true)}>Anzeigen</button>} Wer den Code kennt, kann lesen und schreiben.</p>
         <details style={{ marginTop: 6 }}><summary className="mut">Admin (Löschen)</summary>
           {inp(zugang.admin ?? '', v => { const z = { ...zugang, admin: v || undefined }; speichereZugang(z); setZugang(z) }, 'Admin-Code (nur der Betreiber des Speichers)', '260px')}</details>
         {msg && <p className="mut" style={{ whiteSpace: 'pre-wrap' }}>{msg}</p>}
