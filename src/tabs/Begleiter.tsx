@@ -82,13 +82,14 @@ export default function BegleiterTab({ s, setS }: P) {
 
         <div className="card"><h2>Vertrautenmagie</h2>
           <p>Ritualkenntnis: <b>{ritualkenntnis(v)}</b> <label>Zukauf <input type="number" min={0} style={{ width: 56 }} value={v.rkZukauf || ''} disabled={!edit} onChange={e => upd({ rkZukauf: zahl(e.target.value) || undefined })} /></label> <small className="mut">(Excel rechnet dafür keine Kosten)</small></p>
-          <div style={{ overflowX: 'auto' }}><table><thead><tr><th /><th>Ritual</th><th>Probe</th><th>Mod.</th><th>Dauer</th><th>Kosten</th><th className="n">AP</th></tr></thead><tbody>
+          <div style={{ overflowX: 'auto' }}><table><thead><tr><th title="bei der Generierung vorhanden (kostenlos)">Gen.</th><th title="mit Vertrauten-AP gekauft">Gekauft</th><th>Ritual</th><th>Probe</th><th>Mod.</th><th>Dauer</th><th>Kosten</th><th className="n">AP</th></tr></thead><tbody>
             {VERTRAUTEN_RITUALE.map(r => {
-              const gratis = ritualGratis(v, r.name), an = gratis || v.rituale.includes(r.name)
+              const auto = ritualGratis({ ...v, gratis: [] }, r.name), gen = auto || !!v.gratis?.includes(r.name), gekauft = v.rituale.includes(r.name)
               return <tr key={r.name}>
-                <td><input type="checkbox" checked={an} disabled={!edit || gratis} onChange={e => upd({ rituale: e.target.checked ? [...v.rituale, r.name] : v.rituale.filter(n => n !== r.name) })} /></td>
-                <td>{r.name}{gratis ? <small className="mut"> (kostenlos)</small> : ''}</td><td>{r.probe.join('/')}</td><td>{r.mod}</td><td>{r.dauer}</td><td>{r.kosten}</td>
-                <td className="n">{an ? ritualKosten(v, r.name) : ritualVon(r.name)?.ap ?? ''}</td></tr>
+                <td><input type="checkbox" checked={gen} disabled={!edit || auto} onChange={e => upd({ gratis: e.target.checked ? [...(v.gratis ?? []), r.name] : (v.gratis ?? []).filter(n => n !== r.name), rituale: v.rituale.filter(n => n !== r.name) })} /></td>
+                <td><input type="checkbox" checked={gekauft && !gen} disabled={!edit || gen} onChange={e => upd({ rituale: e.target.checked ? [...v.rituale, r.name] : v.rituale.filter(n => n !== r.name) })} /></td>
+                <td>{r.name}{auto ? <small className="mut"> (kostenlos)</small> : ''}</td><td>{r.probe.join('/')}</td><td>{r.mod}</td><td>{r.dauer}</td><td>{r.kosten}</td>
+                <td className="n">{gen || gekauft ? ritualKosten(v, r.name) : ritualVon(r.name)?.ap ?? ''}</td></tr>
             })}
           </tbody></table></div>
         </div>

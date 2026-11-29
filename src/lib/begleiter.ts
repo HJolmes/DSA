@@ -74,7 +74,7 @@ export function endwert(v: Vertrauter, w: VWert): number | null {
 }
 
 export const ritualVon = (name: string): VertrautenRitual | undefined => VERTRAUTEN_RITUALE.find(r => r.name === name)
-export const ritualGratis = (v: Vertrauter, name: string) => name === 'Zwiegespräch' || (v.art === 'Kröte' && name === 'Krötenschlag')
+export const ritualGratis = (v: Vertrauter, name: string) => name === 'Zwiegespräch' || (v.art === 'Kröte' && name === 'Krötenschlag') || !!v.gratis?.includes(name)
 export function ritualKosten(v: Vertrauter, name: string): number {
   if (ritualGratis(v, name)) return 0
   const r = ritualVon(name)
@@ -84,7 +84,7 @@ export function ritualKosten(v: Vertrauter, name: string): number {
 }
 /** Ritualliste inkl. der kostenlosen (Zwiegespräch, bei Kröte Krötenschlag). */
 export function ritualeGelernt(v: Vertrauter): string[] {
-  const l = new Set(v.rituale)
+  const l = new Set([...v.rituale, ...(v.gratis ?? [])])
   if (v.art) { l.add('Zwiegespräch'); if (v.art === 'Kröte') l.add('Krötenschlag') }
   return VERTRAUTEN_RITUALE.map(r => r.name).filter(n => l.has(n))
 }
@@ -136,7 +136,7 @@ export const ritualkenntnis = (v: Vertrauter) => (v.art ? 3 + (v.rkZukauf ?? 0) 
 /** GP-Wert laut Excel: Art (GP_V) plus gelernte Rituale (je ROUNDUP(AP/50), Zwiegespräch/Krötenschlag 0). */
 export function vertrautenGp(v: Vertrauter): number {
   const art = artVon(v.art)
-  return zahl(art?.gp) + v.rituale.reduce((s, n) => s + zahl(ritualVon(n)?.gp), 0)
+  return zahl(art?.gp) + ritualeGelernt(v).reduce((s, n) => s + zahl(ritualVon(n)?.gp), 0)
 }
 
 // ---------- Tierische Begleiter (Blatt „Ausrüstung“) ----------

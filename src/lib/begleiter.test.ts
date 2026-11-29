@@ -65,11 +65,11 @@ describe('Excel-Import des Vertrauten', () => {
     const { key } = await import('./xlsx')
     const { leseBegleiter, leseVertrauter } = await import('./begleiterimport')
     const c = new Map<string, string>([
-      [key(1, 111), 'Hund'], [key(1, 116), 'Rex'], [key(3, 119), '2'], [key(7, 126), '1'], [key(7, 127), '3'],
-      [key(1, 151), 'Zwiegespräch'], [key(1, 152), 'Tarnung'], [key(7, 152), 'x'], [key(1, 153), 'Hexe finden'],
+      [key(1, 111), 'Hund'], [key(1, 117), 'Rex'], [key(2, 152), 'x'], [key(3, 119), '2'], [key(7, 126), '1'], [key(7, 127), '3'],
+      [key(1, 151), 'Zwiegespräch'], [key(2, 151), 'x'], [key(1, 152), 'Dinge aufspüren'], [key(1, 153), 'Tarnung'], [key(7, 153), 'x'], [key(1, 154), 'Hexe finden'],
     ])
     const v = leseVertrauter(c, 'Machtvoller Vertrauter, Adlig')!
-    expect(v).toMatchObject({ art: 'Hund', name: 'Rex', macht: true, verbindung: { MU: 2 }, zukauf: { KK: 1, LE: 3 }, rituale: ['Tarnung'] })
+    expect(v).toMatchObject({ art: 'Hund', name: 'Rex', macht: true, verbindung: { MU: 2 }, zukauf: { KK: 1, LE: 3 }, rituale: ['Tarnung'], gratis: ['Zwiegespräch', 'Dinge aufspüren'] })
     expect(leseVertrauter(new Map(), '')).toBeNull()
     const au = new Map<string, string>([[key(1, 52), 'Blitz'], [key(2, 52), 'Reitpferd'], [key(1, 53), 'Fido'], [key(2, 53), 'Gibtsnicht']])
     expect(leseBegleiter(au)).toEqual([{ name: 'Blitz', art: 'Reitpferd' }, { name: 'Fido', art: '', notizen: 'Gibtsnicht' }])
