@@ -25,7 +25,7 @@ export const SCHRITTE: TourSchritt[] = [
   { id: 'wuerfler', titel: 'Würfler', anker: 'wuerfler', tab: 'Würfler', text: 'Freie Probe mit drei Eigenschaften, TaW/ZfW und Erschwernis, dazu Einzelwürfel.' },
   { id: 'regeln', titel: 'Regeldaten und Korrekturen', anker: 'regeln', tab: 'Regeln', text: 'Hier lädst du die Regeldaten der DSA-Vault (Zauber, SF), sicherst und aktualisierst sie. Eigene Buchwerte lädst du als Korrekturen: Sie haben Vorrang vor der Vault.' },
   { id: 'installieren', titel: 'Als App installieren', wenn: u => !u.installiert && (u.geraet !== 'pc' || u.chromium), text: 'Du kannst den Heldenbogen wie eine App installieren. Er startet dann im eigenen Fenster und funktioniert nach dem ersten Laden auch ohne Netz.' },
-  { id: 'sichern', titel: 'Sichern', anker: 'sicherung', tab: 'Bogen', text: 'Der Browser speichert automatisch. „Export“ legt eine Datei an.', zusatz: { wenn: u => u.dateiSicherung, text: 'Zusätzlich kannst du eine Auto-Sicherung in eine Datei verbinden (z. B. in einen OneDrive-Ordner).' } },
+  { id: 'sichern', titel: 'Sichern', anker: 'sicherung', tab: 'Bogen', text: 'Der Browser speichert automatisch. „Export“ legt eine Datei an. Mit „☁ Online-Sicherung“ sicherst du den Helden automatisch online und holst ihn mit einem Code auf jedem Gerät zurück.', zusatz: { wenn: u => u.dateiSicherung, text: 'Zusätzlich kannst du eine Auto-Sicherung in eine Datei verbinden (z. B. in einen OneDrive-Ordner).' } },
   { id: 'fertig', titel: 'Fertig', text: 'Das war die Tour. Du findest sie jederzeit wieder über „Tour“ in der Kopfleiste. Viel Spaß am Spieltisch!', tab: 'Bogen' },
 ]
 /** Gerät aus User-Agent erkennen; iPadOS meldet sich als Mac, erkennbar an Touch. */

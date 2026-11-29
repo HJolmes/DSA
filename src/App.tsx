@@ -21,6 +21,10 @@ import { ladeRegeldaten, neuesteVersion, regelnLaden, regelnSpeichern, korrektur
 import { istKorrekturen, zusammenfuehren, type Korrekturen } from './lib/korrekturen'
 import { gruppeZuKorrekturen, holeEintraege, kombiniere, ladeZugang, speichereZugang, type GEintrag, type Gruppe, type Zugang } from './lib/teilen'
 import Sel from './tabs/Sel'
+import SicherungKarte from './tabs/SicherungKarte'
+import { useOnlineSicherung } from './tabs/useOnlineSicherung'
+import { holeSicherung, pruefsumme, speichereBasis, speichereHash, zielVon } from './lib/sicherung'
+import { bereinigeCode } from './lib/teilen'
 
 const TABS = ['Bogen', 'Talente', 'Zauber', 'Kampf', 'Steigern', 'Begleiter', 'Würfler', 'Regeln'] as const
 type Tab = (typeof TABS)[number]
@@ -188,6 +192,27 @@ export default function App() {
     wechselZu(id); setVerwalten(false); setTab('Bogen')
   }
 
+  // Online-Sicherung (eigener Code je Held)
+  const sich = useOnlineSicherung(s, upd, zugang)
+  const [sichOffen, setSichOffen] = useState(false)
+  const [startCode, setStartCode] = useState(''), [startMeldung, setStartMeldung] = useState('')
+  /** Held aus der Online-Sicherung als neuen Eintrag aufnehmen; ist er (gleicher Code) schon vorhanden, wird dieser geöffnet. */
+  function ladeAlsNeuen(stand: Spielstand, online: string) {
+    const n = normalisieren(stand), c = n.sicherung?.code
+    const vorhanden = c ? index.helden.find(h => ladeHeld(LS, h.id)?.sicherung?.code === c) : undefined
+    if (vorhanden) { wechselZu(vorhanden.id); setVerwalten(false); return }
+    if (c && online) { speichereBasis(c, online); speichereHash(c, pruefsumme(JSON.stringify(n))) }
+    neuerEintrag(n, JSON.stringify(n))
+  }
+  const startLaden = async () => {
+    setStartMeldung('Lade …')
+    try {
+      const c = bereinigeCode(startCode), o = await holeSicherung(zielVon(zugang), c)
+      if (!o.daten) throw new Error('Diese Sicherung ist noch leer.')
+      ladeAlsNeuen({ ...o.daten, sicherung: { code: c } }, o.geaendert); setStartCode(''); setStartMeldung('')
+    } catch (e) { setStartMeldung(e instanceof Error ? e.message : String(e)) }
+  }
+
   const laden_ = async (f?: File) => {
     if (!f) return
     try {
@@ -209,11 +234,13 @@ export default function App() {
       <div className="card">
         <h2>DSA 4.1 Heldenbogen</h2>
         <p>Digitaler Heldenbogen für DSA 4.1: Steigern mit AP-Kosten, Kampfwerte, Proben-Würfler.</p>
-        <p className="mut">Alle Daten bleiben in deinem Browser. Es wird nichts hochgeladen.</p>
+        <p className="mut">Alle Daten bleiben in deinem Browser. Es wird nichts hochgeladen, außer du richtest eine Online-Sicherung oder eine Gruppe ein.</p>
         <div className="row">
           <button className="on" onClick={() => file.current?.click()}>Excel-Heldenblatt laden (.xlsx)</button>
           <button onClick={() => { neuerEintrag(neuerHeld()); setEdit(true); if (sollAutomatischStarten(LS, true)) setTour({ neu: true }) }}>Neuen Helden anlegen</button>
         </div>
+        <div className="row"><input placeholder="Online-Sicherungscode" value={startCode} onChange={e => setStartCode(e.target.value)} style={{ width: 240 }} />
+          <button disabled={startCode.trim().length < 8} onClick={startLaden}>Held aus Online-Sicherung laden</button>{startMeldung && <span className={startMeldung === 'Lade …' ? 'mut' : 'bad'}>{startMeldung}</span>}</div>
         <p className="mut">Das Excel-Heldenblatt ist das von heldenblatt.ch (Version 3.9x). Auch Tool-Exporte (.json) lassen sich laden.</p>
         {input}
         {fehler && <p className="bad">{fehler}</p>}
@@ -252,12 +279,14 @@ export default function App() {
           <span>{ungesichert ? <b className="bad">● Nicht gesichert</b> : <b className="ok">✓ Gesichert{zeit ? ` (${zeit})` : ''}</b>}</span>
           <span className="mut">Browser-Speicher: automatisch.{dateiSicherungMoeglich() && (handle && erlaubt ? ` Datei „${handle.name}“: automatisch.` : handle ? ' Datei-Sicherung pausiert: ein Tippen verbindet sie wieder.' : ' Datei-Sicherung: aus.')}</span>
           <span style={{ flex: 1 }} />
+          <button className={sichOffen || sich.z.status === 'konflikt' || sich.z.status === 'neuer' ? 'on' : ''} onClick={() => setSichOffen(o => !o)} title="Online-Sicherung dieses Helden">☁ {s.sicherung ? ({ aus: 'Online', wartet: 'Online: folgt', laeuft: 'Online: sichere …', ok: 'Online ✓', fehler: 'Online: Fehler', konflikt: 'Online: Konflikt', neuer: 'Online: neuer Stand' } as Record<string, string>)[sich.z.status] : 'Online-Sicherung'}</button>
           {dateiSicherungMoeglich() ? (
             handle ? (erlaubt ? <button onClick={dateiLoesen}>Datei-Sicherung beenden</button> : <button className="on" onClick={dateiErlauben}>Sicherungsdatei „{handle.name}“ wieder verbinden</button>)
               : <button onClick={dateiVerbinden}>Auto-Sicherung in Datei …</button>
           ) : null}
         </div>
         {dateiFehler && <p className="bad">{dateiFehler}</p>}
+        {(sichOffen || sich.z.status === 'konflikt' || sich.z.status === 'neuer') && <SicherungKarte s={s} hook={sich} zugang={zugang} ladeAlsNeuen={ladeAlsNeuen} schliessen={() => setSichOffen(false)} />}
         {edit && <p className="mut">Bearbeiten-Modus: Änderungen kosten keine AP.</p>}
         {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}

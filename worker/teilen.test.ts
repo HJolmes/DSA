@@ -52,3 +52,41 @@ describe('Worker teilen', () => {
   })
   it('ungültige Einträge', async () => expect((await call(env(), 'POST', '/eintrag', G, { typ: 'x', daten: {} })).s).toBe(400))
 })
+
+describe('Worker Online-Sicherung', () => {
+  const S = { 'x-sicherung': 'sicherungscode-aaaaaaaaaaaa' }
+  const stand = (n: string, extra = {}) => ({ daten: { held: { name: n, ...extra } }, von: 'Hans' })
+  it('Anlegen, Speichern, Laden; Code zu kurz = 401, unbekannt = 404', async () => {
+    const e = env()
+    expect((await call(e, 'GET', '/sicherung', { 'x-sicherung': 'x' })).s).toBe(401)
+    expect((await call(e, 'GET', '/sicherung', S)).s).toBe(404)
+    expect((await call(e, 'POST', '/sicherung/neu', S)).j.vorhanden).toBe(false)
+    expect((await call(e, 'POST', '/sicherung/neu', S)).j.vorhanden).toBe(true)
+    const a = await call(e, 'POST', '/sicherung', S, stand('Arion'))
+    expect(a.s).toBe(200)
+    const g = await call(e, 'GET', '/sicherung', S)
+    expect(g.j.daten.held.name).toBe('Arion'); expect(g.j.geaendert).toBe(a.j.geaendert)
+  })
+  it('Konfliktschutz: veraltete Basis = 409, erzwingen überschreibt', async () => {
+    const e = env(); await call(e, 'POST', '/sicherung/neu', S)
+    const a = await call(e, 'POST', '/sicherung', S, stand('V1'))
+    await call(e, 'POST', '/sicherung', S, { ...stand('V2'), basis: a.j.geaendert })
+    const c = await call(e, 'POST', '/sicherung', S, { ...stand('V3'), basis: a.j.geaendert })
+    expect(c.s).toBe(409); expect(c.j.aktuell.daten.held.name).toBe('V2')
+    expect((await call(e, 'POST', '/sicherung', S, { ...stand('V3'), erzwingen: true })).s).toBe(200)
+  })
+  it('Verlauf höchstens eine Fassung je 30 Minuten; ungültiger Held abgewiesen', async () => {
+    const e = env(); await call(e, 'POST', '/sicherung/neu', S)
+    let basis = ''
+    for (const n of ['A', 'B', 'C']) basis = (await call(e, 'POST', '/sicherung', S, { ...stand(n), basis })).j.geaendert
+    expect((await call(e, 'GET', '/sicherung', S)).j.verlauf.length).toBeLessThanOrEqual(1)
+    expect((await call(e, 'POST', '/sicherung', S, { daten: { x: 1 }, basis })).s).toBe(400)
+  })
+  it('Löschen mit dem eigenen Code (ohne Admin); Sicherungen sind getrennt von Gruppen', async () => {
+    const e = env(); await call(e, 'POST', '/sicherung/neu', S); await call(e, 'POST', '/sicherung', S, stand('X'))
+    expect((await call(e, 'GET', '/eintraege', { 'x-gruppe': 'sicherungscode-aaaaaaaaaaaa' })).s).toBe(404)
+    expect((await call(e, 'DELETE', '/sicherung', { 'x-sicherung': 'anderer-code-bbbbbbbbbbbbbb' })).s).toBe(404)
+    expect((await call(e, 'DELETE', '/sicherung', S)).s).toBe(200)
+    expect((await call(e, 'GET', '/sicherung', S)).s).toBe(404)
+  })
+})

@@ -94,6 +94,17 @@ Tab „Begleiter“, Regeln und Tabellen wie im Excel-Heldenblatt (Blatt „Eige
 - Abweichungen: Im Excel-Blatt nutzt die Anheben-Formel bei IN den Höchstwert von MU; hier gilt der Höchstwert von IN. Die Steigerungstabelle endet hier bei Wert 31.
 - Die Tabellen stammen aus dem Excel-Blatt, nicht aus dem Buch (gleiche Grauzone wie die Steigerungstabelle).
 
+## Online-Sicherung
+
+Jeder Held kann sich automatisch online sichern (Knopf „☁ Online-Sicherung“ unter der Kopfleiste). Kein Konto, keine Kosten; es läuft über denselben Cloudflare-Worker wie die Gruppe.
+
+- **Code:** Beim Einrichten entsteht ein zufälliger Sicherungscode (eigener Code pro Held, nicht der Gruppencode). Mit ihm lässt sich der Held auf jedem Gerät laden („Held aus Online-Sicherung laden“ auf dem Startbildschirm oder in der Karte). **Wer den Code hat, kann den Helden lesen und überschreiben.** Ohne Code gibt es keine Wiederherstellung.
+- **Automatisch:** 30 Sekunden nach der letzten Änderung, höchstens alle 3 Minuten (das kostenlose Kontingent erlaubt ca. 1000 Schreibvorgänge pro Tag für alle zusammen), und beim Verlassen der Seite. „Jetzt sichern“ geht sofort. Der Browser-Speicher bleibt unverändert.
+- **Konfliktschutz:** Wurde der Held auf einem anderen Gerät geändert, wird nichts überschrieben. Die App fragt: Online-Stand laden oder den eigenen erzwingen.
+- **Verlauf:** Die letzten 5 Fassungen (höchstens eine je 30 Minuten) lassen sich als neuer Held laden.
+- **Löschen:** Jeder kann seine Online-Sicherung selbst löschen (Knopf in der Karte); dafür genügt der Code, kein Admin-Code.
+- Dupliziert man einen Helden, bekommt die Kopie keine Online-Sicherung (sonst würden sich beide überschreiben).
+
 ## Foto/Scan (OCR)
 
 Im Formular „Zauber eintragen“ / „SF eintragen“ liest „📷 Foto/Scan lesen“ ein Foto einer Buchseite und füllt die Felder vor (Probe, Zauberdauer, Kosten, Reichweite, Zielobjekt, Wirkungsdauer, Merkmale, Komplexität, Verbreitung, Wirkung). Die Erkennung läuft **im Browser** (Tesseract.js, deutsches Modell), ohne Server, ohne Kosten und ohne GitHub Actions; das Foto verlässt das Gerät nicht.
