@@ -6,6 +6,7 @@ import { plan, steigereEins, zuruecknehmenLetzte } from '../lib/steigerung'
 import { STANDARD_TALENTE } from '../lib/standard'
 import { patch, type P } from './props'
 import { Werte, ProbeInline } from './ProbeUi'
+import Sel from './Sel'
 
 export function ProbeBox({ r, titel }: { r: ProbeErgebnis; titel: string }) {
   return (
@@ -49,7 +50,7 @@ export default function Talente({ s, setS, edit }: P) {
                 <Fragment key={t.name}>
                 <tr>
                   <td>{t.name}</td><td><Werte h={h} probe={t.probe} /></td><td className="mut">{t.be ?? ''}</td>
-                  <td>{t.skt ? <span title={pl.schritte[0]?.teile?.join(' · ') ?? ''}>{pl.schritte[0]?.spalte ?? t.skt}{pl.info?.begabt && ' ★'}{pl.info?.unfaehig && ' ✗'}</span> : <select value="" onChange={e => setS(x => ({ ...x, held: { ...x.held, talente: x.held.talente.map(y => y.name === t.name ? { ...y, skt: e.target.value as Talent['skt'] } : y) } }))}><option value="">?</option>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</select>}</td>
+                  <td>{t.skt ? <span title={pl.schritte[0]?.teile?.join(' · ') ?? ''}>{pl.schritte[0]?.spalte ?? t.skt}{pl.info?.begabt && ' ★'}{pl.info?.unfaehig && ' ✗'}</span> : <Sel value="" onChange={e => setS(x => ({ ...x, held: { ...x.held, talente: x.held.talente.map(y => y.name === t.name ? { ...y, skt: e.target.value as Talent['skt'] } : y) } }))}><option value="">?</option>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</Sel>}</td>
                   <td className="n big">{edit ? <input type="number" value={t.taw} onChange={e => patch(setS, { talente: h.talente.map(y => y.name === t.name ? { ...y, taw: Number(e.target.value) } : y) })} /> : t.taw}{eff !== t.taw && <small className="mut" title="TaW minus Behinderung"> (eff. {eff})</small>}</td><td className="n mut">{max}</td><td className="n">{kost ?? '–'}</td>
                   <td>{edit && <button onClick={() => patch(setS, { talente: h.talente.filter(y => y.name !== t.name) })}>×</button>}<button disabled={!t.skt || !!pl.fehler || kost! > s.apFrei} onClick={() => setS(x => steigereEins(x, 'talent', t.name) ?? x)}>+1</button>{' '}
                     <button onClick={() => w(t)}>🎲</button></td>
@@ -59,10 +60,10 @@ export default function Talente({ s, setS, edit }: P) {
             })}
           </tbody></table></div>))}
       {edit && <div className="card"><h2>Talent hinzufügen</h2>
-        <select value="" onChange={e => { const v = STANDARD_TALENTE.find(x => x.name === e.target.value); if (v) patch(setS, { talente: [...h.talente, { ...v, taw: 0 }] }) }}>
+        <Sel value="" onChange={e => { const v = STANDARD_TALENTE.find(x => x.name === e.target.value); if (v) patch(setS, { talente: [...h.talente, { ...v, taw: 0 }] }) }}>
           <option value="">Standardtalent wählen …</option>
           {STANDARD_TALENTE.filter(v => !h.talente.some(t => t.name === v.name)).map(v => <option key={v.name} value={v.name}>{v.group}: {v.name}</option>)}
-        </select></div>}
+        </Sel></div>}
       <p className="mut">Attribute: {ATTRS.join(', ')}. Max-Wert = höchste Eigenschaft der Probe + 3 (Begabung: +5, noch nicht abgebildet).</p>
     </>
   )

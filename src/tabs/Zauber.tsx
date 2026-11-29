@@ -8,6 +8,7 @@ import { patch, type P } from './props'
 import { gleicherZauber, type ZauberEintrag } from '../lib/regeln'
 import { lerneZauber, spalteLinks } from '../lib/steigern'
 import SchadenBox, { type SchadenQuelle } from './SchadenBox'
+import Sel from './Sel'
 
 export default function Zauber({ s, setS, edit, regeln }: P) {
   const h = s.held
@@ -52,7 +53,7 @@ export default function Zauber({ s, setS, edit, regeln }: P) {
               <tr>
                 <td>{z.name}{z.haus && <span className="pill">Haus</span>}{ent?.buch ? <span className="pill" title="Werte aus deinem Buch">Buch</span> : ent ? <span className="pill" title="Nur Vault: kann von deiner Buchauflage abweichen. Bitte mit dem Buch abgleichen.">⚠ Vault</span> : null}</td>
                 <td><Werte h={h} probe={z.probe} ersatz={ersatz} />{ent?.probeZusatz && <b className="mut" title="Probe wird um den Wert des Ziels erschwert"> {ent.probeZusatz}</b>}
-                  {offen && <select value={ersatz} onChange={e => setEig({ ...eig, [z.name]: e.target.value as Attr })} title="Eigenschaft für die Probe wählen">{ATTRS.map(a => <option key={a}>{a}</option>)}</select>}</td>
+                  {offen && <Sel value={ersatz} onChange={e => setEig({ ...eig, [z.name]: e.target.value as Attr })} title="Eigenschaft für die Probe wählen">{ATTRS.map(a => <option key={a}>{a}</option>)}</Sel>}</td>
                 <td className="mut">{z.merkmal}</td><td className="mut">{kosten}</td><td className="mut">{dauer}</td>
                 <td><span title={pl.schritte[0]?.teile?.join(' · ') ?? ''}>{pl.schritte[0]?.spalte ?? z.skt}{pl.info?.begabt && ' ★'}{pl.info?.unfaehig && ' ✗'}</span></td><td className="n big">{edit ? <input type="number" value={z.zfw} onChange={e => patch(setS, { zauber: h.zauber.map(y => y.name === z.name ? { ...y, zfw: Number(e.target.value) } : y) })} /> : z.zfw}</td><td className="n mut">{max}</td><td className="n">{Number.isNaN(kost) ? '–' : kost}</td>
                 <td>{edit && <button onClick={() => patch(setS, { zauber: h.zauber.filter(y => y.name !== z.name) })}>×</button>}<button disabled={!!pl.fehler || kost > s.apFrei} onClick={() => setS(x => steigereEins(x, 'zauber', z.name) ?? x)}>+1</button>{' '}
@@ -104,8 +105,8 @@ export default function Zauber({ s, setS, edit, regeln }: P) {
       {edit && <div className="card"><h2>Zauber hinzufügen</h2>
         <div className="row">
           <input placeholder="Name" value={neu.name} onChange={e => setNeu({ ...neu, name: e.target.value })} />
-          {[0, 1, 2].map(i => <select key={i} value={neu.p[i]} onChange={e => setNeu({ ...neu, p: neu.p.map((x, j) => (j === i ? (e.target.value as Attr) : x)) })}>{ATTRS.map(a => <option key={a}>{a}</option>)}</select>)}
-          <select value={neu.skt} onChange={e => setNeu({ ...neu, skt: e.target.value as Z['skt'] })}>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</select>
+          {[0, 1, 2].map(i => <Sel key={i} value={neu.p[i]} onChange={e => setNeu({ ...neu, p: neu.p.map((x, j) => (j === i ? (e.target.value as Attr) : x)) })}>{ATTRS.map(a => <option key={a}>{a}</option>)}</Sel>)}
+          <Sel value={neu.skt} onChange={e => setNeu({ ...neu, skt: e.target.value as Z['skt'] })}>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</Sel>
           <label>ZfW <input type="number" value={neu.zfw} onChange={e => setNeu({ ...neu, zfw: Number(e.target.value) })} /></label>
           <button disabled={!neu.name.trim()} onClick={() => { patch(setS, { zauber: [...h.zauber, { name: neu.name.trim(), zfw: neu.zfw, skt: neu.skt, haus: false, merkmal: '', probe: neu.p }] }); setNeu({ ...neu, name: '', zfw: 0 }) }}>+</button>
         </div></div>}

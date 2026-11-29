@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ATTRS, ATTR_NAMES, type Attr, type Spielstand } from '../lib/types'
 import { probe as wuerfle, type ProbeErgebnis } from '../lib/calc'
 import { ProbeBox } from './Talente'
+import Sel from './Sel'
 
 export default function Wuerfler({ s }: { s: Spielstand }) {
   const h = s.held
@@ -15,7 +16,7 @@ export default function Wuerfler({ s }: { s: Spielstand }) {
     <>
       <div className="card" data-tour="wuerfler"><h2>Freie Probe (3W20)</h2>
         <div className="row">
-          {sel.map((a, i) => <select key={i} value={a} onChange={e => pick(i, e.target.value as Attr)}>{ATTRS.map(k => <option key={k} value={k}>{k} {h.eigenschaften[k].aktuell} – {ATTR_NAMES[k]}</option>)}</select>)}
+          {sel.map((a, i) => <Sel key={i} value={a} onChange={e => pick(i, e.target.value as Attr)}>{ATTRS.map(k => <option key={k} value={k}>{k} {h.eigenschaften[k].aktuell} – {ATTR_NAMES[k]}</option>)}</Sel>)}
           <label>TaW/ZfW <input type="number" value={taw} onChange={e => setTaw(Number(e.target.value))} /></label>
           <label>Erschwernis <input type="number" value={mod} onChange={e => setMod(Number(e.target.value))} /></label>
           <button className="on" onClick={() => setR(wuerfle(sel.map(a => h.eigenschaften[a].aktuell), taw, mod))}>Würfeln</button>

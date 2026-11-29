@@ -5,6 +5,7 @@ import { Fragment, useState } from 'react'
 import { patch, type P } from './props'
 import { parseTpKk, tpKk } from '../lib/schaden'
 import SchadenBox, { type SchadenQuelle } from './SchadenBox'
+import Sel from './Sel'
 
 export default function Kampf({ s, setS, edit }: P) {
   const h = s.held, a = abgeleitet(h)
@@ -50,7 +51,7 @@ export default function Kampf({ s, setS, edit }: P) {
           <button disabled={!neu.trim()} onClick={() => { patch(setS, { waffen: [...h.waffen, { name: neu.trim(), talent: h.kampftalente[0]?.name ?? '', tp: '1W+4', dk: 'N', at: null, pa: null, wmAt: 0, wmPa: 0, ini: 0, bf: '' }] }); setNeu('') }}>+ Waffe</button>
           <span className="mut">Talent/TP/DK danach hier ändern:</span></div>}
         {edit && h.waffen.map(w => <div className="row" key={w.name}><b>{w.name}</b>
-          <select value={w.talent} onChange={e => upW(w.name, { talent: e.target.value })}>{h.kampftalente.map(k => <option key={k.name}>{k.name}</option>)}</select>
+          <Sel value={w.talent} onChange={e => upW(w.name, { talent: e.target.value })}>{h.kampftalente.map(k => <option key={k.name}>{k.name}</option>)}</Sel>
           <input style={{ width: 110 }} value={w.tp} onChange={e => upW(w.name, { tp: e.target.value })} />
           <input style={{ width: 50 }} value={w.dk} onChange={e => upW(w.name, { dk: e.target.value })} /></div>)}
         <p className="mut">AT/PA = Basis + Verteilung des TaW − eBE + Waffenmodifikator. Die Werte im Original-Bogen weichen ggf. bei der BE-Anrechnung ab: Vergleiche mit deinem Blatt (Magierstab: AT 10 / PA 9).</p></div>
