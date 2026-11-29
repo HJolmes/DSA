@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { istRegeldaten, QUELLE, type Regeldaten } from '../lib/regeln'
 import { istKorrekturen, type Korrekturen } from '../lib/korrekturen'
+import Teilen from './Teilen'
+import type { GEintrag, Gruppe } from '../lib/teilen'
 
-interface R { korr: Korrekturen | null; setKorr: (k: Korrekturen | null) => void; regeln: Regeldaten | null; status: string; laden: () => void; entfernen: () => void; ausDatei: (r: Regeldaten) => void }
+interface R { korr: Korrekturen | null; setKorr: (k: Korrekturen | null) => void; regeln: Regeldaten | null; status: string; laden: () => void; entfernen: () => void; ausDatei: (r: Regeldaten) => void; gruppe: Gruppe | null; setGruppe: (g: Gruppe | null) => void; gEintraege: GEintrag[]; gSync: (g?: Gruppe) => Promise<string>; regelnAlle: Regeldaten | null }
 const sichern = (r: Regeldaten) => {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([JSON.stringify(r)], { type: 'application/json' }))
   a.download = `dsa41-regeldaten-${r.version.slice(0, 7)}.json`; a.click(); URL.revokeObjectURL(a.href)
 }
-export default function Regeln({ korr, setKorr, regeln, status, laden, entfernen, ausDatei }: R) {
+export default function Regeln({ korr, setKorr, regeln, status, laden, entfernen, ausDatei, gruppe, setGruppe, gEintraege, gSync, regelnAlle }: R) {
   const [q, setQ] = useState('')
   const [fehler, setFehler] = useState('')
   const lq = q.trim().toLowerCase()
@@ -45,6 +47,7 @@ export default function Regeln({ korr, setKorr, regeln, status, laden, entfernen
           {korr && <button onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(korr, null, 1)], { type: 'application/json' })); a.download = 'dsa41-korrekturen.json'; a.click(); URL.revokeObjectURL(a.href) }}>Sichern (Datei)</button>}
           {korr && <button onClick={() => { if (confirm('Eigene Korrekturen entfernen?')) setKorr(null) }}>Entfernen</button>}
         </div></div>
+      <Teilen gruppe={gruppe} setGruppe={setGruppe} eintraege={gEintraege} sync={gSync} regeln={regelnAlle} korr={korr} />
       {regeln && <div className="card"><h2>Nachschlagen</h2>
         <input style={{ width: '100%' }} placeholder="Zauber oder SF suchen …" value={q} onChange={e => setQ(e.target.value)} />
         <h3>Zauber</h3>

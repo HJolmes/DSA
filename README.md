@@ -82,6 +82,18 @@ Zauberwerte aus dem eigenen Buch (Datei `dsa41-korrekturen.json`, Typ `korrektur
 - **Schadenszauber-Vergleich:** AsP-Kosten, erwarteter Schaden (RS 0/3/6), AsP pro Schaden und Rüstungseinfluss. Es zählen nur Buchwerte aus den Korrekturen; reine Vault-Werte sind als „⚠ Vault, bitte mit dem Buch abgleichen“ markiert. Zauber mit `vergleich: false` in der Schadensregel (z. B. Respondami) erscheinen nicht.
 - **SF-Wirkung:** wird nur gezeigt, wenn Buchwerte vorliegen (Korrekturen-Datei, Feld `sf`: `{ name, wirkung, quelle }`). Für Konzentrationsstärke und Astrale Meditation fragt das Tool sonst nach der Buchseite.
 
+## Gruppe (Daten teilen)
+
+Optional: Zauber und SF aus dem eigenen Buch lassen sich mit Freunden teilen. Dafür gibt es einen kleinen Cloudflare-Worker (`worker/teilen.js`, KV-Speicher, kostenloser Plan reicht). Die Daten liegen **nicht** in diesem Repo.
+
+- Zugang: Gruppen-Code (lesen/schreiben für alle) und optionaler Admin-Code (zusätzlich Löschen). Beides sind Worker-Secrets, nie im Code. In der App unter *Regeln → Gruppe* eintragen; sie bleiben im Browser.
+- Ein Eintrag pro Zauber/SF. Jeder darf ihn ändern, die App warnt davor, dass die Änderung für alle gilt. Die letzten 5 Fassungen bleiben im Verlauf und lassen sich ins Formular zurückladen.
+- Konfliktschutz: Wurde ein Eintrag inzwischen von jemand anderem geändert, fragt die App vor dem Überschreiben.
+- Vorrang: Vault < Gruppe < eigene Korrekturen-Datei.
+- „Eigene Korrekturen hochladen“ legt nur neue Einträge an und überschreibt keine vorhandenen.
+- Einrichtung: KV-Namespace anlegen, Worker `worker/teilen.js` mit Binding `DATEN` und Secrets `GRUPPE_CODE`, `ADMIN_CODE` deployen; Adresse in der App eintragen. Erlaubte Herkunft (CORS) steht oben in der Worker-Datei.
+- Hinweis: Wer Buchinhalte teilt, trägt dafür selbst die Verantwortung (Urheberrecht).
+
 ## Bekannte Lücken
 
 - Liturgien, Ausrüstungsverwaltung, fremde Repräsentationen, Zweitstudium und Lehr-/Geldkosten fehlen.
