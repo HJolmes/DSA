@@ -16,8 +16,9 @@ import Kampf from './tabs/Kampf'
 import Wuerfler from './tabs/Wuerfler'
 import Regeln from './tabs/Regeln'
 import Steigern from './tabs/Steigern'
-import { ladeRegeldaten, neuesteVersion, regelnLaden, regelnSpeichern, korrekturenLaden, korrekturenSpeichern, type Regeldaten } from './lib/regeln'
+import { ladeRegeldaten, neuesteVersion, regelnLaden, regelnSpeichern, korrekturenLaden, korrekturenSpeichern, kvLaden, kvSpeichern, type Regeldaten } from './lib/regeln'
 import { istKorrekturen, zusammenfuehren, type Korrekturen } from './lib/korrekturen'
+import { gruppeZuKorrekturen, holeEintraege, kombiniere, ladeZugang, speichereZugang, type GEintrag, type Gruppe, type Zugang } from './lib/teilen'
 
 const TABS = ['Bogen', 'Talente', 'Zauber', 'Kampf', 'Steigern', 'Würfler', 'Regeln'] as const
 type Tab = (typeof TABS)[number]
@@ -65,7 +66,23 @@ export default function App() {
   const [regeln, setRegeln] = useState<Regeldaten | null>(null)
   const [regelnStatus, setRegelnStatus] = useState('')
   const [korr, setKorr] = useState<Korrekturen | null>(null)
-  const regelnAlle = useMemo(() => zusammenfuehren(regeln, korr), [regeln, korr])
+  // Gruppe: gehört zum Helden (s.gruppe); Adresse und eigener Name gelten für den ganzen Browser
+  const [zugang, setZugang] = useState<Zugang | null>(() => ladeZugang())
+  const gruppe = s?.gruppe ?? null
+  const setGruppe = (g: Gruppe | null) => upd(x => { const { gruppe: _alt, ...rest } = x; return g ? { ...rest, gruppe: g } : rest })
+  const [gEintraege, setGEintraege] = useState<GEintrag[]>([])
+  const gSync = async (z: Zugang | null = zugang, code: string | undefined = gruppe?.code): Promise<string> => {
+    if (!z || !code) return ''
+    try { const l = await holeEintraege(z, code); setGEintraege(l); await kvSpeichern('gruppe-cache:' + code, l); return `Gruppe aktualisiert (${l.length} Einträge).` } catch (e) { return `Gruppe nicht erreichbar: ${e instanceof Error ? e.message : e}. Der gespeicherte Stand bleibt erhalten.` }
+  }
+  const gruppenCode = gruppe?.code
+  useEffect(() => {
+    let aktuell = true; setGEintraege([])
+    if (!gruppenCode) return
+    kvLaden<GEintrag[]>('gruppe-cache:' + gruppenCode).then(l => aktuell && l && setGEintraege(l)); gSync(zugang, gruppenCode)
+    return () => { aktuell = false }
+  }, [gruppenCode]) // eslint-disable-line react-hooks/exhaustive-deps
+  const regelnAlle = useMemo(() => zusammenfuehren(regeln, kombiniere(gruppeZuKorrekturen(gEintraege), korr)), [regeln, korr, gEintraege])
   const regelnAktualisieren = async (still = false) => {
     try {
       if (!still) setRegelnStatus('Prüfe …')
@@ -230,7 +247,7 @@ export default function App() {
         {tab === 'Kampf' && <Kampf s={s} setS={upd} edit={edit} />}
         {tab === 'Steigern' && <Steigern s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Würfler' && <Wuerfler s={s} />}
-        {tab === 'Regeln' && <Regeln regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} />}
+        {tab === 'Regeln' && <Regeln regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} heldName={s?.held.name ?? null} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} gEintraege={gEintraege} gSync={gSync} regelnAlle={regelnAlle} />}
       </main>
     </>
   )

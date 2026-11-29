@@ -10,6 +10,7 @@ export function normalisieren(raw: any): Spielstand {
       lep, aup: raw.held.abgeleitet?.AuP?.bogen ?? 0, asp: raw.held.abgeleitet?.AsP?.bogen ?? 0, wunden: 0,
     },
     log: raw.log ?? [],
+    ...(raw.gruppe?.code ? { gruppe: { code: String(raw.gruppe.code), name: String(raw.gruppe.name ?? 'Gruppe') } } : {}),
   }
 }
 export function herunterladen(s: Spielstand) {

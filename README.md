@@ -82,6 +82,18 @@ Zauberwerte aus dem eigenen Buch (Datei `dsa41-korrekturen.json`, Typ `korrektur
 - **Schadenszauber-Vergleich:** AsP-Kosten, erwarteter Schaden (RS 0/3/6), AsP pro Schaden und Rüstungseinfluss. Es zählen nur Buchwerte aus den Korrekturen; reine Vault-Werte sind als „⚠ Vault, bitte mit dem Buch abgleichen“ markiert. Zauber mit `vergleich: false` in der Schadensregel (z. B. Respondami) erscheinen nicht.
 - **SF-Wirkung:** wird nur gezeigt, wenn Buchwerte vorliegen (Korrekturen-Datei, Feld `sf`: `{ name, wirkung, quelle }`). Für Konzentrationsstärke und Astrale Meditation fragt das Tool sonst nach der Buchseite.
 
+## Gruppe (Daten teilen)
+
+Optional: Zauber und SF aus dem eigenen Buch lassen sich in Gruppen mit Freunden teilen. Dafür gibt es einen kleinen Cloudflare-Worker (`worker/teilen.js`, KV-Speicher, kostenloser Plan reicht). Die Daten liegen **nicht** in diesem Repo.
+
+- **Mehrere Gruppen, ein Held = eine Gruppe:** Unter *Regeln → Gruppe* erzeugt „Neue Gruppe erstellen“ einen zufälligen Code (24 Zeichen). Wer den Code eingibt („Beitreten“), ordnet seinen Helden dieser Gruppe zu. Die Zuordnung gehört zum Helden (steht in seiner Datei/Sicherung); „Gruppe verlassen“ löst sie, die Einträge bleiben in der Gruppe.
+- **Zugang:** Der Code ist Zugang und Schlüssel (der Worker speichert nur den Hash). Wer ihn kennt, kann lesen und schreiben. Eigener Name und Adresse des Speichers gelten für den ganzen Browser.
+- Ein Eintrag pro Zauber/SF und Gruppe. Jeder darf ihn ändern, die App warnt, dass die Änderung für alle gilt. Die letzten 5 Fassungen bleiben im Verlauf und lassen sich ins Formular zurückladen. Wurde ein Eintrag inzwischen von jemand anderem geändert, fragt die App vor dem Überschreiben.
+- Vorrang: Vault < Gruppe < eigene Korrekturen-Datei. „Eigene Korrekturen hochladen“ legt nur neue Einträge an.
+- Löschen von Einträgen/Gruppen nur mit dem Admin-Code des Speicher-Betreibers (Worker-Secret `ADMIN_CODE`).
+- Einrichtung des Speichers: KV-Namespace anlegen, `worker/teilen.js` mit Binding `DATEN` und Secret `ADMIN_CODE` deployen (optional `GRUPPE_CODE` für eine ältere feste Gruppe), Adresse in der App eintragen. Erlaubte Herkunft (CORS) und Grenzen (max. 200 Gruppen, 2000 Einträge je Gruppe) stehen oben in der Worker-Datei.
+- Hinweis: Wer Buchinhalte teilt, trägt dafür selbst die Verantwortung (Urheberrecht).
+
 ## Bekannte Lücken
 
 - Liturgien, Ausrüstungsverwaltung, fremde Repräsentationen, Zweitstudium und Lehr-/Geldkosten fehlen.

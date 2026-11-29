@@ -177,3 +177,17 @@ export async function korrekturenSpeichern<T>(k: T | null): Promise<void> {
     await new Promise<void>(res => { const s = d.transaction('kv', 'readwrite').objectStore('kv'); const q = k ? s.put(k, 'korrekturen') : s.delete('korrekturen'); q.onsuccess = () => res(); q.onerror = () => res() })
   } catch { /* ignore */ }
 }
+
+// ---------- Allgemeiner Schlüssel-Wert-Speicher (z. B. Gruppen-Cache) ----------
+export async function kvLaden<T>(key: string): Promise<T | null> {
+  try {
+    const d = await db()
+    return await new Promise(res => { const q = d.transaction('kv').objectStore('kv').get(key); q.onsuccess = () => res((q.result as T) ?? null); q.onerror = () => res(null) })
+  } catch { return null }
+}
+export async function kvSpeichern<T>(key: string, v: T | null): Promise<void> {
+  try {
+    const d = await db()
+    await new Promise<void>(res => { const s = d.transaction('kv', 'readwrite').objectStore('kv'); const q = v ? s.put(v, key) : s.delete(key); q.onsuccess = () => res(); q.onerror = () => res() })
+  } catch { /* ignore */ }
+}
