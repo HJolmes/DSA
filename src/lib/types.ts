@@ -36,7 +36,7 @@ export type VWert = 'MU' | 'KL' | 'IN' | 'CH' | 'FF' | 'GE' | 'KO' | 'KK' | 'LE'
 export interface Vertrauter {
   art: string; unterart?: string; name: string; macht: boolean
   verbindung: Partial<Record<VWert, number>>; zukauf: Partial<Record<VWert, number>>
-  rituale: string[]; rkZukauf?: number; lo?: number; notizen?: string
+  rituale: string[]; /** Rituale „bei Generierung vorhanden“ (Excel: Spalte B = x), kostenlos */ gratis?: string[]; rkZukauf?: number; lo?: number; notizen?: string
 }
 /** Tierischer Begleiter (Reittier, Hund …) aus der Begleiter-Tabelle des Blatts „Ausrüstung“. */
 export interface Begleiter { name: string; art: string; notizen?: string }
