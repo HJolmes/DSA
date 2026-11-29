@@ -59,4 +59,6 @@ export interface Spielstand {
   lernmethode?: Lernmethode
   status: Status
   log: LogEntry[]
+  /** Gruppe zum Teilen von Zauber-/SF-Daten (ein Held gehört höchstens einer Gruppe an). */
+  gruppe?: { code: string; name: string }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formularZuZauber, gruppeZuKorrekturen, kombiniere, ladeGruppe, LEERES_FORMULAR, speichereGruppe, zauberZuFormular, type GEintrag } from './teilen'
+import { bereinigeCode, erzeugeCode, formularZuZauber, gruppeZuKorrekturen, kombiniere, ladeZugang, LEERES_FORMULAR, speichereZugang, zauberZuFormular, type GEintrag } from './teilen'
 
 const e = (typ: 'zauber' | 'sf', daten: any): GEintrag => ({ id: `${typ}:${daten.name}`, typ, daten, von: 'A', geaendert: 't', verlauf: [] })
 describe('teilen', () => {
@@ -22,8 +22,18 @@ describe('teilen', () => {
     const z = { name: 'X', probe: ['MU', 'KL', 'CH'], komplexitaet: 'C', merkmale: ['Herrschaft'], repraesentationen: { Mag: 3 }, wirkung: 'abc' }
     expect(formularZuZauber(zauberZuFormular(z as any))).toEqual(z)
   })
-  it('Gruppe speichern/laden', () => {
+  it('Zugang speichern/laden', () => {
     const m = new Map<string, string>(); const ls = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }
-    expect(ladeGruppe(ls)).toBeNull(); speichereGruppe({ url: 'u', code: 'c', autor: 'a' }, ls); expect(ladeGruppe(ls)).toMatchObject({ code: 'c' }); speichereGruppe(null, ls); expect(ladeGruppe(ls)).toBeNull()
+    expect(ladeZugang(ls)).toBeNull(); speichereZugang({ url: 'u', autor: 'a' }, ls); expect(ladeZugang(ls)).toMatchObject({ autor: 'a' }); speichereZugang(null, ls); expect(ladeZugang(ls)).toBeNull()
+  })
+  it('zufälliger Code: 24 Zeichen, Gruppen, verschieden, ohne Verwechslungszeichen', () => {
+    const a = erzeugeCode(), b = erzeugeCode()
+    expect(a).toMatch(/^([A-Z2-9]{4}-){5}[A-Z2-9]{4}$/); expect(a).not.toMatch(/[01IO]/); expect(a).not.toBe(b)
+    expect(erzeugeCode(n => new Uint8Array(n))).toBe('AAAA-AAAA-AAAA-AAAA-AAAA-AAAA')
+  })
+  it('Code-Eingabe wird bereinigt', () => {
+    const c = erzeugeCode()
+    expect(bereinigeCode(c.replace(/-/g, '').toLowerCase())).toBe(c); expect(bereinigeCode(` ${c} `)).toBe(c)
+    expect(bereinigeCode(' u6NsmV7iYBAERJKOD35d ')).toBe('u6NsmV7iYBAERJKOD35d')
   })
 })

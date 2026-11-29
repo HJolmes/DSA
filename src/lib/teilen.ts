@@ -1,41 +1,61 @@
 import type { SfKorrektur } from './regeln'
 import type { Korrektur, Korrekturen } from './korrekturen'
 
-/** Gemeinsamer Speicher der Gruppe (Cloudflare-Worker). Zugangsdaten bleiben im Browser. */
-export interface Gruppe { url: string; code: string; autor: string; admin?: string }
+/** Zugang zum gemeinsamen Speicher (Cloudflare-Worker): Adresse und eigener Name gelten für alle Helden in diesem Browser. */
+export interface Zugang { url: string; autor: string; admin?: string }
+/** Gruppe eines Helden: Der Code ist zugleich Zugang und Schlüssel der Gruppe. */
+export interface Gruppe { code: string; name: string }
 export interface Fassung { daten: Korrektur | SfKorrektur; von: string; geaendert: string }
 export interface GEintrag { id: string; typ: 'zauber' | 'sf'; daten: Korrektur | SfKorrektur; von: string; geaendert: string; verlauf: Fassung[] }
 export const STANDARD_URL = 'https://dsa41-teilen.h-jolmes.workers.dev'
-const KEY = 'dsa41-gruppe'
+const KEY = 'dsa41-zugang'
 
-export function ladeGruppe(ls: Pick<Storage, 'getItem'> = localStorage): Gruppe | null {
-  try { const g = JSON.parse(ls.getItem(KEY) ?? 'null'); return g && g.url && g.code ? g : null } catch { return null }
+export function ladeZugang(ls: Pick<Storage, 'getItem'> = localStorage): Zugang | null {
+  try { const g = JSON.parse(ls.getItem(KEY) ?? 'null'); return g && g.url && g.autor ? g : null } catch { return null }
 }
-export function speichereGruppe(g: Gruppe | null, ls: Pick<Storage, 'setItem' | 'removeItem'> = localStorage) {
+export function speichereZugang(g: Zugang | null, ls: Pick<Storage, 'setItem' | 'removeItem'> = localStorage) {
   try { if (g) ls.setItem(KEY, JSON.stringify(g)); else ls.removeItem(KEY) } catch { /* ignore */ }
 }
 
-const kopf = (g: Gruppe, admin = false): Record<string, string> => ({ 'content-type': 'application/json', ...(admin && g.admin ? { 'x-admin': g.admin } : { 'x-gruppe': g.code }) })
-async function anfrage(g: Gruppe, pfad: string, init: RequestInit & { admin?: boolean } = {}) {
-  const r = await fetch(g.url.replace(/\/$/, '') + pfad, { ...init, headers: kopf(g, init.admin) })
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // ohne 0/O/1/I
+/** Zufälliger Gruppen-Code, 24 Zeichen (ca. 120 Bit) in Sechsergruppen. */
+export function erzeugeCode(zufall: (n: number) => Uint8Array = n => crypto.getRandomValues(new Uint8Array(n))): string {
+  const z = zufall(24); let c = ''
+  for (let i = 0; i < 24; i++) c += ALPHABET[z[i] % ALPHABET.length] + (i % 4 === 3 && i < 23 ? '-' : '')
+  return c
+}
+/** Erzeugte Codes werden ohne Bindestriche/Leerzeichen und in Kleinbuchstaben akzeptiert; andere Codes (z. B. ältere) bleiben unverändert. */
+export const bereinigeCode = (c: string): string => {
+  const roh = c.replace(/[\s-]/g, '').toUpperCase()
+  return roh.length === 24 && [...roh].every(ch => ALPHABET.includes(ch)) ? roh.replace(/(.{4})(?=.)/g, '$1-') : c.trim()
+}
+
+async function anfrage(z: Zugang, code: string, pfad: string, init: RequestInit & { admin?: boolean } = {}) {
+  const headers: Record<string, string> = { 'content-type': 'application/json', 'x-gruppe': code }
+  if (init.admin && z.admin) headers['x-admin'] = z.admin
+  const r = await fetch(z.url.replace(/\/$/, '') + pfad, { ...init, headers })
   const j = await r.json().catch(() => ({}))
   return { status: r.status, j }
 }
-export async function holeEintraege(g: Gruppe): Promise<GEintrag[]> {
-  const { status, j } = await anfrage(g, '/eintraege')
-  if (status === 401) throw new Error('Gruppen-Code falsch')
-  if (status !== 200) throw new Error(j.fehler ?? `Fehler ${status}`)
+const fehlertext = (status: number, j: { fehler?: string }) => status === 401 ? 'Code ungültig' : status === 404 ? 'Gruppe unbekannt (Tippfehler im Code?)' : (j.fehler ?? `Fehler ${status}`)
+export async function erstelleGruppe(z: Zugang, code: string): Promise<void> {
+  const { status, j } = await anfrage(z, code, '/gruppe', { method: 'POST' })
+  if (status !== 200) throw new Error(fehlertext(status, j))
+}
+export async function holeEintraege(z: Zugang, code: string): Promise<GEintrag[]> {
+  const { status, j } = await anfrage(z, code, '/eintraege')
+  if (status !== 200) throw new Error(fehlertext(status, j))
   return j.eintraege as GEintrag[]
 }
 export type SendeErgebnis = { ok: true; geaendert: string } | { ok: false; konflikt: GEintrag } | { ok: false; fehler: string }
-export async function sendeEintrag(g: Gruppe, typ: 'zauber' | 'sf', daten: Korrektur | SfKorrektur, basis?: string, erzwingen = false): Promise<SendeErgebnis> {
-  const { status, j } = await anfrage(g, '/eintrag', { method: 'POST', body: JSON.stringify({ typ, daten, von: g.autor || 'anonym', basis, erzwingen }) })
+export async function sendeEintrag(z: Zugang, code: string, typ: 'zauber' | 'sf', daten: Korrektur | SfKorrektur, basis?: string, erzwingen = false): Promise<SendeErgebnis> {
+  const { status, j } = await anfrage(z, code, '/eintrag', { method: 'POST', body: JSON.stringify({ typ, daten, von: z.autor || 'anonym', basis, erzwingen }) })
   if (status === 200) return { ok: true, geaendert: j.geaendert }
   if (status === 409) return { ok: false, konflikt: j.aktuell }
-  return { ok: false, fehler: status === 401 ? 'Gruppen-Code falsch' : (j.fehler ?? `Fehler ${status}`) }
+  return { ok: false, fehler: fehlertext(status, j) }
 }
-export async function loescheEintrag(g: Gruppe, id: string): Promise<string | null> {
-  const { status, j } = await anfrage(g, `/eintrag?id=${encodeURIComponent(id)}`, { method: 'DELETE', admin: true })
+export async function loescheEintrag(z: Zugang, code: string, id: string): Promise<string | null> {
+  const { status, j } = await anfrage(z, code, `/eintrag?id=${encodeURIComponent(id)}`, { method: 'DELETE', admin: true })
   return status === 200 ? null : (j.fehler ?? `Fehler ${status}`)
 }
 

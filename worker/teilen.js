@@ -1,8 +1,9 @@
 // Cloudflare Worker: gemeinsamer Speicher für Zauber-/SF-Einträge einer Freundesgruppe.
-// Bindings: KV "DATEN"; Secrets GRUPPE_CODE (lesen/schreiben für alle) und ADMIN_CODE (zusätzlich löschen).
-// Pro Zauber/SF gibt es genau einen Eintrag. Jeder in der Gruppe darf ihn ändern; die letzten Fassungen bleiben im Verlauf.
+// Bindings: KV "DATEN"; Secrets ADMIN_CODE (löscht Einträge/Gruppen) und optional GRUPPE_CODE (alte Gruppe, Daten unter Schlüssel "eintraege").
+// Es gibt beliebig viele Gruppen: der Gruppen-Code ist der Schlüssel (nur sein Hash wird gespeichert). Neue Gruppen legt die App mit einem
+// zufälligen Code an (POST /gruppe). Pro Zauber/SF gibt es einen Eintrag je Gruppe; jeder darf ihn ändern, die letzten Fassungen bleiben im Verlauf.
 const ERLAUBT = ['https://hjolmes.github.io', 'http://localhost:5173', 'http://127.0.0.1:5173']
-const MAX_BYTES = 20000, MAX_EINTRAEGE = 2000, MAX_VERLAUF = 5, KEY = 'eintraege'
+const MAX_BYTES = 20000, MAX_EINTRAEGE = 2000, MAX_VERLAUF = 5, MAX_GRUPPEN = 200, MIN_CODE = 16, ZAEHLER = 'gruppen-anzahl'
 
 const cors = (req) => {
   const o = req.headers.get('Origin') || ''
@@ -23,16 +24,35 @@ async function gleich(a, b) {
   return d === 0
 }
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '').slice(0, 80)
-const lade = async (env) => (await env.DATEN.get(KEY, 'json')) || []
+const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
+// Schlüssel einer Gruppe; null, wenn der Code ungültig ist
+async function schluessel(req, env) {
+  const code = req.headers.get('x-gruppe') || ''
+  if (env.GRUPPE_CODE && (await gleich(code, env.GRUPPE_CODE))) return 'eintraege'
+  return code.length >= MIN_CODE ? 'g:' + (await hash(code)) : null
+}
 
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) })
     const url = new URL(req.url)
     const admin = await gleich(req.headers.get('x-admin'), env.ADMIN_CODE)
-    if (!admin && !(await gleich(req.headers.get('x-gruppe'), env.GRUPPE_CODE))) return antwort(req, { fehler: 'Code falsch' }, 401)
+    const KEY = await schluessel(req, env)
+    if (!KEY) return antwort(req, { fehler: 'Code ungültig' }, 401)
+    const lade = async () => (await env.DATEN.get(KEY, 'json')) ?? (KEY === 'eintraege' ? [] : null)
 
-    if (req.method === 'GET' && url.pathname === '/eintraege') return antwort(req, { admin, eintraege: await lade(env) })
+    if (req.method === 'POST' && url.pathname === '/gruppe') {
+      if (await lade()) return antwort(req, { ok: true, vorhanden: true })
+      const n = Number(await env.DATEN.get(ZAEHLER)) || 0
+      if (n >= MAX_GRUPPEN) return antwort(req, { fehler: 'Zu viele Gruppen' }, 507)
+      await env.DATEN.put(KEY, '[]'); await env.DATEN.put(ZAEHLER, String(n + 1))
+      return antwort(req, { ok: true, vorhanden: false })
+    }
+
+    const liste0 = await lade()
+    if (!liste0) return antwort(req, { fehler: 'Gruppe unbekannt' }, 404)
+
+    if (req.method === 'GET' && url.pathname === '/eintraege') return antwort(req, { admin, eintraege: liste0 })
 
     if (req.method === 'POST' && url.pathname === '/eintrag') {
       const roh = await req.text()
@@ -42,7 +62,7 @@ export default {
         return antwort(req, { fehler: 'Ungültiger Eintrag' }, 400)
       const von = String(b.von || 'anonym').slice(0, 40)
       const id = `${b.typ}:${norm(b.daten.name)}`
-      const liste = await lade(env)
+      const liste = liste0
       const i = liste.findIndex((e) => e.id === id)
       const jetzt = new Date().toISOString()
       if (i >= 0) {
@@ -62,9 +82,17 @@ export default {
     if (req.method === 'DELETE' && url.pathname === '/eintrag') {
       if (!admin) return antwort(req, { fehler: 'Nur Admin' }, 403)
       const id = url.searchParams.get('id') || ''
-      const liste = await lade(env), rest = liste.filter((x) => x.id !== id)
-      if (rest.length === liste.length) return antwort(req, { fehler: 'Nicht gefunden' }, 404)
+      const rest = liste0.filter((x) => x.id !== id)
+      if (rest.length === liste0.length) return antwort(req, { fehler: 'Nicht gefunden' }, 404)
       await env.DATEN.put(KEY, JSON.stringify(rest))
+      return antwort(req, { ok: true })
+    }
+
+    if (req.method === 'DELETE' && url.pathname === '/gruppe') {
+      if (!admin) return antwort(req, { fehler: 'Nur Admin' }, 403)
+      await env.DATEN.delete(KEY)
+      const n = Number(await env.DATEN.get(ZAEHLER)) || 0
+      if (KEY !== 'eintraege') await env.DATEN.put(ZAEHLER, String(Math.max(0, n - 1)))
       return antwort(req, { ok: true })
     }
 
