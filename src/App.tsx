@@ -105,6 +105,7 @@ export default function App() {
   // Sicherung: letzter gesicherter Stand (Export oder Datei) vs. aktueller Stand
   const [handle, setHandle] = useState<Awaited<ReturnType<typeof handleLaden>> | null>(null)
   const [erlaubt, setErlaubt] = useState(false)
+  const [dateiFehler, setDateiFehler] = useState('')
   const [gesichert, setGesichert] = useState<string>('')
   const [zeit, setZeit] = useState('')
   const json = s ? JSON.stringify(s) : ''
@@ -118,7 +119,7 @@ export default function App() {
   // Sicherungsdatei des aktiven Helden (früher gab es nur eine: wird dem ersten Helden zugeordnet)
   useEffect(() => {
     let weg = false
-    setHandle(null); setErlaubt(false)
+    setHandle(null); setErlaubt(false); setDateiFehler('')
     ;(async () => {
       if (boot.migriert && aktivId === boot.migriert) { const alt = await handleAlt(); if (alt) { await handleSpeichern(boot.migriert, alt); await handleAltLoeschen() } }
       const h = aktivId ? await handleLaden(aktivId) : undefined
@@ -144,7 +145,12 @@ export default function App() {
   useEffect(() => {
     if (!s || !handle || !erlaubt || json === gesichert) return
     const t = setTimeout(() => {
-      inDateiSchreiben(handle, JSON.stringify(s, null, 1)).then(() => markiere(json)).catch(() => setErlaubt(false))
+      inDateiSchreiben(handle, JSON.stringify(s, null, 1)).then(() => { markiere(json); setDateiFehler('') }).catch((e: unknown) => {
+        const n = e instanceof Error ? e.name : ''
+        // Berechtigung weg: pausieren, beim nächsten Tippen wieder anfragen. Andere Fehler: Grund zeigen, beim nächsten Speichern erneut versuchen.
+        if (n === 'NotAllowedError' || n === 'SecurityError') { setErlaubt(false); setDateiFehler('Berechtigung für die Sicherungsdatei abgelaufen.') }
+        else setDateiFehler(`Schreiben in die Sicherungsdatei fehlgeschlagen (${n || 'Fehler'}${e instanceof Error && e.message ? `: ${e.message}` : ''}). Nächster Versuch bei der nächsten Änderung.`)
+      })
     }, 800)
     return () => clearTimeout(t)
   }, [json, handle, erlaubt, gesichert]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -153,7 +159,16 @@ export default function App() {
     const h = await dateiWaehlen(aktivId, `${(s?.held.name ?? 'held').replace(/\W+/g, '_')}.json`)
     if (h) { setHandle(h); setErlaubt(true) }
   }
-  const dateiErlauben = async () => { if (handle && (await berechtigt(handle, true))) setErlaubt(true) }
+  const dateiErlauben = async () => { if (handle && (await berechtigt(handle, true))) { setErlaubt(true); setDateiFehler('') } }
+  // Berechtigung für die Sicherungsdatei verfällt je nach Browser beim Beenden der App: beim ersten Tippen automatisch erneut anfragen
+  useEffect(() => {
+    if (!handle || erlaubt) return
+    const f = () => { berechtigt(handle, true).then(ok => { if (ok) { setErlaubt(true); setDateiFehler('') } }) }
+    window.addEventListener('click', f, { once: true, capture: true })
+    return () => window.removeEventListener('click', f, true)
+  }, [handle, erlaubt])
+  // Browser bitten, die lokalen Daten nicht von selbst zu löschen
+  useEffect(() => { try { navigator.storage?.persist?.() } catch { /* ignore */ } }, [])
   const dateiLoesen = async () => { if (aktivId) await handleSpeichern(aktivId, null); setHandle(null); setErlaubt(false) }
   const upd = (f: (x: Spielstand) => Spielstand) => setS(x => (x ? f(x) : x))
   /** Zu einem Helden wechseln (aktuellen vorher sichern). */
@@ -233,13 +248,14 @@ export default function App() {
             <button onClick={() => setHinweise([])}>Ausblenden</button></div>)}
         <div data-tour="sicherung" className={'card row ' + (ungesichert ? 'warn' : '')}>
           <span>{ungesichert ? <b className="bad">● Nicht gesichert</b> : <b className="ok">✓ Gesichert{zeit ? ` (${zeit})` : ''}</b>}</span>
-          <span className="mut">Browser-Speicher: automatisch.{dateiSicherungMoeglich() && (handle && erlaubt ? ` Datei „${handle.name}“: automatisch.` : ' Datei-Sicherung: aus.')}</span>
+          <span className="mut">Browser-Speicher: automatisch.{dateiSicherungMoeglich() && (handle && erlaubt ? ` Datei „${handle.name}“: automatisch.` : handle ? ' Datei-Sicherung pausiert: ein Tippen verbindet sie wieder.' : ' Datei-Sicherung: aus.')}</span>
           <span style={{ flex: 1 }} />
           {dateiSicherungMoeglich() ? (
             handle ? (erlaubt ? <button onClick={dateiLoesen}>Datei-Sicherung beenden</button> : <button className="on" onClick={dateiErlauben}>Sicherungsdatei „{handle.name}“ wieder verbinden</button>)
               : <button onClick={dateiVerbinden}>Auto-Sicherung in Datei …</button>
           ) : null}
         </div>
+        {dateiFehler && <p className="bad">{dateiFehler}</p>}
         {edit && <p className="mut">Bearbeiten-Modus: Änderungen kosten keine AP.</p>}
         {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}
