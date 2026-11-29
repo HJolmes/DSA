@@ -64,19 +64,20 @@ export default {
       const id = `${b.typ}:${norm(b.daten.name)}`
       const liste = liste0
       const i = liste.findIndex((e) => e.id === id)
-      const jetzt = new Date().toISOString()
+      let t = Date.now()
       if (i >= 0) {
         const alt = liste[i]
+        t = Math.max(t, Date.parse(alt.geaendert) + 1) // Zeitstempel einer Fassung ist immer neu: er dient dem Konfliktschutz
         // Wurde der Eintrag seit dem Laden des Absenders geändert? Dann nicht stillschweigend überschreiben.
         if (!b.erzwingen && (b.basis || '') !== alt.geaendert) return antwort(req, { fehler: 'Zwischenzeitlich geändert', aktuell: alt }, 409)
         const verlauf = [{ daten: alt.daten, von: alt.von, geaendert: alt.geaendert }, ...(alt.verlauf || [])].slice(0, MAX_VERLAUF)
-        liste[i] = { id, typ: b.typ, daten: b.daten, von, geaendert: jetzt, verlauf }
+        liste[i] = { id, typ: b.typ, daten: b.daten, von, geaendert: new Date(t).toISOString(), verlauf }
       } else {
         if (liste.length >= MAX_EINTRAEGE) return antwort(req, { fehler: 'Speicher voll' }, 507)
-        liste.push({ id, typ: b.typ, daten: b.daten, von, geaendert: jetzt, verlauf: [] })
+        liste.push({ id, typ: b.typ, daten: b.daten, von, geaendert: new Date(t).toISOString(), verlauf: [] })
       }
       await env.DATEN.put(KEY, JSON.stringify(liste))
-      return antwort(req, { ok: true, id, geaendert: jetzt })
+      return antwort(req, { ok: true, id, geaendert: new Date(t).toISOString() })
     }
 
     if (req.method === 'DELETE' && url.pathname === '/eintrag') {
