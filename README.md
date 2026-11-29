@@ -28,7 +28,7 @@ Alle Daten bleiben im Browser (localStorage, automatisch). Zusätzlich zeigt die
 
 ## Tour
 
-Beim ersten Öffnen eines Heldenbogens und bei jedem neu angelegten leeren Helden startet eine geführte Tour (13 Schritte, bei einem neuen Helden 14 mit dem Bearbeiten-Modus). Sie lässt sich mit „Überspringen“ oder Esc jederzeit beenden oder mit „Weiter“ (auch Pfeiltaste rechts) bis „Fertig“ durchklicken. „Bei neuen Helden nicht mehr automatisch zeigen“ schaltet den Automatikstart ab; der Knopf „Tour“ in der Kopfleiste startet sie jederzeit neu.
+Beim ersten Öffnen eines Heldenbogens und bei jedem neu angelegten leeren Helden startet eine geführte Tour (14 Schritte, bei einem neuen Helden 15 mit dem Bearbeiten-Modus). Sie lässt sich mit „Überspringen“ oder Esc jederzeit beenden oder mit „Weiter“ (auch Pfeiltaste rechts) bis „Fertig“ durchklicken. „Bei neuen Helden nicht mehr automatisch zeigen“ schaltet den Automatikstart ab; der Knopf „Tour“ in der Kopfleiste startet sie jederzeit neu. Bei den Schritten „Als App installieren“ und „Sichern“ steht ein Kasten „Für dein Gerät“ mit Hinweisen für Android, iPhone/iPad oder PC (Installation, Auto-Sicherung nur in Chrome/Edge am PC, Safari-Datenlöschung auf iOS).
 
 ## Mehrere Helden
 

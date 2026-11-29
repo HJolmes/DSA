@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { TourSchritt, TourTab } from '../lib/tour'
+import { erkenneGeraet, hinweisFuer, type TourSchritt, type TourTab } from '../lib/tour'
 
 export type TourEnde = 'fertig' | 'ueberspringen'
 interface Props { schritte: TourSchritt[]; onTab: (t: TourTab) => void; onEnde: (art: TourEnde, nichtMehrAutomatisch: boolean) => void; nichtMehrVorgabe?: boolean }
@@ -14,6 +14,7 @@ export default function Tour({ schritte, onTab, onEnde, nichtMehrVorgabe = false
   const karte = useRef<HTMLDivElement>(null)
   const weiter = useRef<HTMLButtonElement>(null)
   const sch = schritte[i], letzter = i === schritte.length - 1
+  const hinweis = typeof navigator !== 'undefined' ? hinweisFuer(sch.id, erkenneGeraet(navigator.userAgent, navigator.maxTouchPoints)) : null
   const eng = typeof window !== 'undefined' && window.innerWidth < 640
 
   const messen = () => {
@@ -74,6 +75,7 @@ export default function Tour({ schritte, onTab, onEnde, nichtMehrVorgabe = false
         <div className="mut"><small>Schritt {i + 1} von {schritte.length}</small></div>
         <h3>{sch.titel}</h3>
         <p>{sch.text}</p>
+        {hinweis && <p className="tour-hinweis"><b>Für dein Gerät:</b> {hinweis}</p>}
         <label className="mut"><small><input type="checkbox" checked={nichtMehr} onChange={e => setNichtMehr(e.target.checked)} /> Bei neuen Helden nicht mehr automatisch zeigen</small></label>
         <div className="row" style={{ marginTop: 8 }}>
           {!letzter && <button onClick={() => onEnde('ueberspringen', nichtMehr)}>Überspringen</button>}

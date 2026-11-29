@@ -20,9 +20,32 @@ export const SCHRITTE: TourSchritt[] = [
   { id: 'steigern', titel: 'Steigern', anker: 'steigern', tab: 'Steigern', text: 'Hier verwaltest du AP und Lernmethode. In der Spalte „Ziel“ trägst du Zielwerte ein und buchst mehrere Steigerungen auf einmal. Weiter unten: Zukäufe, Begabung, Abbau, Steigerungsvorschlag und das Protokoll, in dem sich Einträge einzeln zurücknehmen lassen.' },
   { id: 'wuerfler', titel: 'Würfler', anker: 'wuerfler', tab: 'Würfler', text: 'Freie Probe mit drei Eigenschaften, TaW/ZfW und Erschwernis, dazu Einzelwürfel.' },
   { id: 'regeln', titel: 'Regeldaten und Korrekturen', anker: 'regeln', tab: 'Regeln', text: 'Hier lädst du die Regeldaten der DSA-Vault (Zauber, SF), sicherst und aktualisierst sie. Eigene Buchwerte lädst du als Korrekturen: Sie haben Vorrang vor der Vault.' },
-  { id: 'sichern', titel: 'Sichern', anker: 'sicherung', tab: 'Bogen', text: 'Der Browser speichert automatisch. „Export“ legt eine Datei an; in Chrome/Edge kannst du zusätzlich eine Auto-Sicherung in eine Datei verbinden (z. B. in einen OneDrive-Ordner). Du kannst die Seite auch als App installieren und offline nutzen.' },
+  { id: 'installieren', titel: 'Als App installieren', text: 'Du kannst den Heldenbogen wie eine App installieren. Er startet dann im eigenen Fenster und funktioniert nach dem ersten Laden auch ohne Netz.' },
+  { id: 'sichern', titel: 'Sichern', anker: 'sicherung', tab: 'Bogen', text: 'Der Browser speichert automatisch. „Export“ legt eine Datei an; in Chrome/Edge kannst du zusätzlich eine Auto-Sicherung in eine Datei verbinden (z. B. in einen OneDrive-Ordner).' },
   { id: 'fertig', titel: 'Fertig', text: 'Das war die Tour. Du findest sie jederzeit wieder über „Tour“ in der Kopfleiste. Viel Spaß am Spieltisch!', tab: 'Bogen' },
 ]
+export type Geraet = 'android' | 'ios' | 'pc'
+/** Gerät aus User-Agent erkennen; iPadOS meldet sich als Mac, erkennbar an Touch. */
+export function erkenneGeraet(ua: string, touchPunkte = 0): Geraet {
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && touchPunkte > 1)) return 'ios'
+  if (/Android/i.test(ua)) return 'android'
+  return 'pc'
+}
+/** Geräte-Hinweise je Schritt. Nur Dinge, die vom Gerät abhängen. */
+const HINWEISE: Record<string, Record<Geraet, string>> = {
+  installieren: {
+    android: 'Android: Im Chrome-Menü (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.',
+    ios: 'iPhone/iPad: Am zuverlässigsten in Safari: Teilen-Symbol → „Zum Home-Bildschirm“.',
+    pc: 'PC: In Chrome/Edge erscheint das Installieren-Symbol in der Adressleiste. In anderen Browsern läuft die Seite normal im Tab.',
+  },
+  sichern: {
+    android: 'Android: Die Auto-Sicherung in eine Datei gibt es hier nicht (nur Chrome/Edge am PC). Nutze nach dem Spielen „Export“.',
+    ios: 'iPhone/iPad: Die Auto-Sicherung in eine Datei gibt es hier nicht (nur Chrome/Edge am PC). Safari kann Webseiten-Daten nach längerer Nichtnutzung löschen, wenn die Seite nicht als Home-Bildschirm-App installiert ist: exportiere regelmäßig.',
+    pc: 'PC: Die Auto-Sicherung in eine Datei geht nur in Chrome/Edge, nicht in Firefox oder Safari. Dort bleibt „Export“.',
+  },
+}
+export const hinweisFuer = (id: string, g: Geraet): string | null => HINWEISE[id]?.[g] ?? null
+
 export const schritteFuer = (neu: boolean): TourSchritt[] => SCHRITTE.filter(s => !s.nur || (s.nur === 'neu' && neu))
 
 const lies = (st: StorageLike, k: string) => { try { return st.getItem(k) === '1' } catch { return false } }
