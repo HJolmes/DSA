@@ -45,3 +45,37 @@ describe('Scan: SF', () => {
     expect(f.wirkung).toContain('Die Heldin kann etwas.')
   })
 })
+
+describe('zweispaltige Buchseite (erfundene Beispieltexte)', () => {
+  it('trennt Spalten und liest Aufzählungszeichen', async () => {
+    const { spaltenText } = await import('./spalten')
+    const w = (text: string, x0: number, x1: number) => ({ text, x0, x1 })
+    const text = spaltenText([
+      { y: 10, woerter: [w('Beispielzauber', 400, 700)] },
+      { y: 50, woerter: [w('Probe:', 100, 180), w('KL/IN/FF', 190, 300)] },
+      { y: 100, woerter: [w('©', 100, 120), w('Zauberdauer:', 125, 250), w('5', 260, 270), w('Aktionen', 275, 360), w('Rechte', 620, 700), w('Spalte', 710, 780)] },
+      { y: 140, woerter: [w('©', 100, 120), w('Kosten:', 125, 200), w('4', 210, 220), w('AsP', 225, 260), w('|', 505, 510), w('mehr', 620, 700), w('Text', 710, 780)] },
+    ])
+    expect(text.split('\n').slice(0, 4)).toEqual(['Beispielzauber', 'Probe: KL/IN/FF', '© Zauberdauer: 5 Aktionen', '© Kosten: 4 AsP'])
+    expect(text).toContain('Rechte Spalte')
+    const z = parseZauberScan(text)
+    expect(z).toMatchObject({ name: 'Beispielzauber', probe: 'KL/IN/FF', dauer: '5 Aktionen', kosten: '4 AsP' })
+  })
+  it('Probe mit freier Eigenschaft und Name vor „Probe“', () => {
+    expect(probeAus('KL/CH/EIGENSCHAFT')).toBe('KL/CH/EIGENSCHAFT')
+    expect(parseZauberScan('hr -\nBeispiel Zauber /\nProbe: MU/IN/FF (+MR)\n© Kosten: 7 AsP © Zielobjekt: Einzelperson').name).toBe('Beispiel Zauber')
+    expect(parseZauberScan('x\nBeispiel\nProbe: MU/IN/FF\n© Kosten: 7 AsP © Zielobjekt: Einzelperson, freiwillig © Reichweite: Berührung')).toMatchObject({ kosten: '7 AsP', ziel: 'Einzelperson, freiwillig', reichweite: 'Berührung' })
+  })
+})
+
+describe('Erkennungsmüll am Wertende', () => {
+  it('putze entfernt Reste der Nachbarspalte, behält Einheiten', async () => {
+    const { putze } = await import('./scan')
+    expect(putze('Berührung > Wi')).toBe('Berührung')
+    expect(putze('5 Aktionen x')).toBe('5 Aktionen')
+    expect(putze('ZfP* Aktionen Ba')).toBe('ZfP* Aktionen')
+    expect(putze('4 AsP ä +12')).toBe('4 AsP')
+    expect(putze('1 KR')).toBe('1 KR')
+    expect(putze('ZfP* mal 2')).toBe('ZfP* mal 2')
+  })
+})

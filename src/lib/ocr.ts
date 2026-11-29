@@ -1,4 +1,5 @@
 /** Texterkennung im Browser (Tesseract.js, deutsches Modell). Das Foto verlässt das Gerät nicht; die OCR-Dateien liegen auf der eigenen Seite (public/ocr, beim Build kopiert) und werden offline zwischengespeichert. */
+import { spaltenText, type Zeile } from './spalten'
 export const OCR_BASIS = () => new URL(`${import.meta.env.BASE_URL}ocr/`, location.href).href
 
 /** Foto verkleinern und kontrastreicher machen: schneller und meist genauer. */
@@ -25,6 +26,12 @@ export async function liesText(bild: Blob, fortschritt?: (text: string, anteil: 
   })
   try {
     const { data } = await w.recognize(bild)
+    // Zweispaltige Seiten: Zeilen an der Spaltenlücke teilen (bei Fehlern bleibt der Rohtext)
+    try {
+      const zeilen: Zeile[] = (data.blocks ?? []).flatMap(b => b.paragraphs.flatMap(p => p.lines)).map(l => ({ y: (l.bbox.y0 + l.bbox.y1) / 2, woerter: l.words.map(x => ({ text: x.text, x0: x.bbox.x0, x1: x.bbox.x1 })) }))
+      const t = spaltenText(zeilen)
+      if (t.trim().length > 20) return t
+    } catch { /* Rohtext */ }
     return data.text
   } finally { await w.terminate() }
 }
