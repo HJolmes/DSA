@@ -25,6 +25,7 @@ input[type=number]{width:64px;background:var(--bg);border:1px solid var(--line);
 .inline{padding:6px 8px;background:var(--bg);border-radius:6px}
 td.inl{padding:0}
 .tour{position:fixed;inset:0;z-index:1000}
+.tour-hinweis{background:var(--bg);border-left:3px solid var(--acc);padding:6px 8px;border-radius:4px;font-size:.9em}
 .tour-sperre{position:absolute;inset:0}
 .tour-dunkel{position:absolute;inset:0;background:rgba(0,0,0,.6)}
 .tour-loch{position:fixed;border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.6);outline:2px solid var(--acc);pointer-events:none}

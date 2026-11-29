@@ -1,7 +1,10 @@
 import type { StorageLike } from './helden'
 
 export type TourTab = 'Bogen' | 'Talente' | 'Zauber' | 'Kampf' | 'Steigern' | 'Würfler' | 'Regeln'
-export interface TourSchritt { id: string; titel: string; text: string; anker?: string; tab?: TourTab; nur?: 'neu' }
+export type Geraet = 'android' | 'ios' | 'pc'
+/** Was auf diesem Gerät/Browser tatsächlich geht. Schritte und Texte zeigen nur Funktionen, die hier funktionieren. */
+export interface Umgebung { geraet: Geraet; dateiSicherung: boolean; chromium: boolean; installiert: boolean }
+export interface TourSchritt { id: string; titel: string; text: string; anker?: string; tab?: TourTab; nur?: 'neu'; wenn?: (u: Umgebung) => boolean; zusatz?: { wenn: (u: Umgebung) => boolean; text: string } }
 
 export const KEY_GESEHEN = 'dsa41-tour-gesehen'
 export const KEY_AUS = 'dsa41-tour-aus'
@@ -20,10 +23,44 @@ export const SCHRITTE: TourSchritt[] = [
   { id: 'steigern', titel: 'Steigern', anker: 'steigern', tab: 'Steigern', text: 'Hier verwaltest du AP und Lernmethode. In der Spalte „Ziel“ trägst du Zielwerte ein und buchst mehrere Steigerungen auf einmal. Weiter unten: Zukäufe, Begabung, Abbau, Steigerungsvorschlag und das Protokoll, in dem sich Einträge einzeln zurücknehmen lassen.' },
   { id: 'wuerfler', titel: 'Würfler', anker: 'wuerfler', tab: 'Würfler', text: 'Freie Probe mit drei Eigenschaften, TaW/ZfW und Erschwernis, dazu Einzelwürfel.' },
   { id: 'regeln', titel: 'Regeldaten und Korrekturen', anker: 'regeln', tab: 'Regeln', text: 'Hier lädst du die Regeldaten der DSA-Vault (Zauber, SF), sicherst und aktualisierst sie. Eigene Buchwerte lädst du als Korrekturen: Sie haben Vorrang vor der Vault.' },
-  { id: 'sichern', titel: 'Sichern', anker: 'sicherung', tab: 'Bogen', text: 'Der Browser speichert automatisch. „Export“ legt eine Datei an; in Chrome/Edge kannst du zusätzlich eine Auto-Sicherung in eine Datei verbinden (z. B. in einen OneDrive-Ordner). Du kannst die Seite auch als App installieren und offline nutzen.' },
+  { id: 'installieren', titel: 'Als App installieren', wenn: u => !u.installiert && (u.geraet !== 'pc' || u.chromium), text: 'Du kannst den Heldenbogen wie eine App installieren. Er startet dann im eigenen Fenster und funktioniert nach dem ersten Laden auch ohne Netz.' },
+  { id: 'sichern', titel: 'Sichern', anker: 'sicherung', tab: 'Bogen', text: 'Der Browser speichert automatisch. „Export“ legt eine Datei an.', zusatz: { wenn: u => u.dateiSicherung, text: 'Zusätzlich kannst du eine Auto-Sicherung in eine Datei verbinden (z. B. in einen OneDrive-Ordner).' } },
   { id: 'fertig', titel: 'Fertig', text: 'Das war die Tour. Du findest sie jederzeit wieder über „Tour“ in der Kopfleiste. Viel Spaß am Spieltisch!', tab: 'Bogen' },
 ]
-export const schritteFuer = (neu: boolean): TourSchritt[] => SCHRITTE.filter(s => !s.nur || (s.nur === 'neu' && neu))
+/** Gerät aus User-Agent erkennen; iPadOS meldet sich als Mac, erkennbar an Touch. */
+export function erkenneGeraet(ua: string, touchPunkte = 0): Geraet {
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && touchPunkte > 1)) return 'ios'
+  if (/Android/i.test(ua)) return 'android'
+  return 'pc'
+}
+/** Geräte-Hinweise je Schritt. Nur Dinge, die vom Gerät abhängen. */
+const HINWEISE: Record<string, Partial<Record<Geraet, string>>> = {
+  installieren: {
+    android: 'Android: Im Chrome-Menü (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.',
+    ios: 'iPhone/iPad: Am zuverlässigsten in Safari: Teilen-Symbol → „Zum Home-Bildschirm“.',
+    pc: 'PC: Das Installieren-Symbol erscheint in der Adressleiste.',
+  },
+  sichern: {
+    ios: 'iPhone/iPad: Safari kann Webseiten-Daten nach längerer Nichtnutzung löschen, wenn die Seite nicht als Home-Bildschirm-App installiert ist: exportiere regelmäßig.',
+  },
+}
+export const hinweisFuer = (id: string, g: Geraet): string | null => HINWEISE[id]?.[g] ?? null
+
+/** Umgebung des aktuellen Browsers (nur im Browser aufrufen). */
+export function erkenneUmgebung(): Umgebung {
+  const ua = navigator.userAgent
+  return {
+    geraet: erkenneGeraet(ua, navigator.maxTouchPoints),
+    dateiSicherung: 'showSaveFilePicker' in window,
+    chromium: /Chrome\/|Edg\/|OPR\//.test(ua),
+    installiert: window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true,
+  }
+}
+
+/** Schritte für diesen Helden (neu/alt) und diese Umgebung; ohne Umgebung werden alle Schritte geliefert. */
+export const schritteFuer = (neu: boolean, u?: Umgebung): TourSchritt[] =>
+  SCHRITTE.filter(s => (!s.nur || (s.nur === 'neu' && neu)) && (!u || !s.wenn || s.wenn(u)))
+    .map(s => (u && s.zusatz?.wenn(u) ? { ...s, text: `${s.text} ${s.zusatz.text}` } : s))
 
 const lies = (st: StorageLike, k: string) => { try { return st.getItem(k) === '1' } catch { return false } }
 const setze = (st: StorageLike, k: string) => { try { st.setItem(k, '1') } catch { /* ignore */ } }
