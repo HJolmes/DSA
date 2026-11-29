@@ -84,6 +84,15 @@ Zauberwerte aus dem eigenen Buch (Datei `dsa41-korrekturen.json`, Typ `korrektur
 - **Schadenszauber-Vergleich:** AsP-Kosten, erwarteter Schaden (RS 0/3/6), AsP pro Schaden und Rüstungseinfluss. Es zählen nur Buchwerte aus den Korrekturen; reine Vault-Werte sind als „⚠ Vault, bitte mit dem Buch abgleichen“ markiert. Zauber mit `vergleich: false` in der Schadensregel (z. B. Respondami) erscheinen nicht.
 - **SF-Wirkung:** wird nur gezeigt, wenn Buchwerte vorliegen (Korrekturen-Datei, Feld `sf`: `{ name, wirkung, quelle }`). Für Konzentrationsstärke und Astrale Meditation fragt das Tool sonst nach der Buchseite.
 
+## Foto/Scan (OCR)
+
+Im Formular „Zauber eintragen“ / „SF eintragen“ liest „📷 Foto/Scan lesen“ ein Foto einer Buchseite und füllt die Felder vor (Probe, Zauberdauer, Kosten, Reichweite, Zielobjekt, Wirkungsdauer, Merkmale, Komplexität, Verbreitung, Wirkung). Die Erkennung läuft **im Browser** (Tesseract.js, deutsches Modell), ohne Server, ohne Kosten und ohne GitHub Actions; das Foto verlässt das Gerät nicht.
+
+- Die OCR-Dateien (ca. 9 MB) kopiert `npm run ocr:assets` beim Build aus `node_modules` nach `public/ocr` (nicht im Repo) und liefert die Seite selbst aus. Beim ersten Scan werden sie geladen, danach liegen sie im Cache (offline nutzbar).
+- Erkannt werden Zeilen der Form „Probe: …“, „Kosten: …“ usw. Alles andere bleibt leer. Der erkannte Rohtext lässt sich prüfen, korrigieren und neu auswerten.
+- Die Erkennung ist nur ein Vorschlag: bitte **jedes Feld mit dem Buch abgleichen**. Bei schlechten Fotos entstehen Lesefehler (z. B. in Zahlen).
+- Speichern: „Nur für mich speichern“ legt den Eintrag in die eigenen Korrekturen (auch ohne Gruppe), „Für alle speichern“ teilt ihn mit der Gruppe.
+
 ## Gruppe (Daten teilen)
 
 Optional: Zauber und SF aus dem eigenen Buch lassen sich in Gruppen mit Freunden teilen. Dafür gibt es einen kleinen Cloudflare-Worker (`worker/teilen.js`, KV-Speicher, kostenloser Plan reicht). Die Daten liegen **nicht** in diesem Repo.

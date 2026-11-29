@@ -3,3 +3,4 @@ dist
 private/
 *.local
 *.tsbuildinfo
+public/ocr/
