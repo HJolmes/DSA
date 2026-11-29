@@ -47,7 +47,7 @@ export default function Regeln({ korr, setKorr, regeln, status, laden, entfernen
           {korr && <button onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(korr, null, 1)], { type: 'application/json' })); a.download = 'dsa41-korrekturen.json'; a.click(); URL.revokeObjectURL(a.href) }}>Sichern (Datei)</button>}
           {korr && <button onClick={() => { if (confirm('Eigene Korrekturen entfernen?')) setKorr(null) }}>Entfernen</button>}
         </div></div>
-      <Teilen heldName={heldName} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={setZugang} eintraege={gEintraege} sync={gSync} regeln={regelnAlle} korr={korr} />
+      <Teilen heldName={heldName} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={setZugang} eintraege={gEintraege} sync={gSync} regeln={regelnAlle} korr={korr} setKorr={setKorr} />
       {regeln && <div className="card"><h2>Nachschlagen</h2>
         <input style={{ width: '100%' }} placeholder="Zauber oder SF suchen …" value={q} onChange={e => setQ(e.target.value)} />
         <h3>Zauber</h3>

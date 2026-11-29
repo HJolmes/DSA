@@ -18,6 +18,11 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match('./index.html').then(m => m || caches.match('./'))))
     return
   }
+  // OCR-Dateien (mehrere MB, ändern sich nicht): einmal laden, danach nur aus dem Cache
+  if (new URL(r.url).pathname.includes('/ocr/')) {
+    e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { const k = res.clone(); caches.open(CACHE).then(c => c.put(r, k)) } return res })))
+    return
+  }
   // Dateien (gehashte Assets, Icons): Cache zuerst, im Hintergrund aktualisieren
   e.respondWith(caches.match(r).then(m => {
     const netz = fetch(r).then(res => { if (res.ok) { const k = res.clone(); caches.open(CACHE).then(c => c.put(r, k)) } return res }).catch(() => m)
