@@ -72,4 +72,6 @@ export interface Spielstand {
   log: LogEntry[]
   /** Gruppe zum Teilen von Zauber-/SF-Daten (ein Held gehört höchstens einer Gruppe an). */
   gruppe?: { code: string; name: string }
+  /** Online-Sicherung dieses Helden (eigener Code; Zugang und Schlüssel zugleich). */
+  sicherung?: { code: string }
 }

@@ -50,6 +50,7 @@ export function dupliziereHeld(st: StorageLike, id: string): string | null {
   const s = ladeHeld(st, id); if (!s) return null
   const kopie: Spielstand = JSON.parse(JSON.stringify(s))
   kopie.held.name = `${s.held.name} (Kopie)`
+  delete kopie.sicherung // eine Kopie braucht ihre eigene Online-Sicherung (sonst überschreiben sich beide)
   return fuegeHeldHinzu(st, kopie)
 }
 /** Aktiver Held: pro Browser-Tab (sessionStorage), sonst zuletzt benutzter (Index), sonst erster. */
