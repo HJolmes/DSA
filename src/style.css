@@ -53,8 +53,8 @@ input[type=number]{min-height:30px}
 .grid input[type=number]{width:52px}.grid th,.grid td{padding-left:4px;padding-right:4px}
 .sel,label{max-width:100%}
 .ap{padding:4px 10px;border-radius:12px;background:var(--bg)}.ap b{font-size:17px}
-tbody tr:hover>td:not(.inl){background:color-mix(in srgb,var(--acc) 5%,transparent)}
-td.akt{white-space:nowrap;text-align:right}td.akt button+button{margin-left:4px}
+@media (hover:hover){tbody tr:hover>td:not(.inl){background:color-mix(in srgb,var(--acc) 5%,transparent)}}
+td.akt{white-space:nowrap;text-align:right}td.akt button+button{margin-left:4px}td.akt.kern+td.unten{width:1px;padding-left:0}
 .weg{color:var(--bad)}
 .tw{overflow-x:auto}
 .sicherung{padding:8px 12px}
@@ -64,7 +64,7 @@ td.akt{white-space:nowrap;text-align:right}td.akt button+button{margin-left:4px}
 .abschnitt{font-size:17px;margin:20px 0 8px}
 details.card>summary{cursor:pointer;margin:-12px;padding:12px}details.card>summary h2{display:inline;margin:0}details.card[open]>summary{margin-bottom:0}
 .zustand{padding:6px 0;border-bottom:1px solid var(--line)}
-.zustand-kopf{display:flex;justify-content:space-between;align-items:center}
+.zustand-kopf{display:flex;align-items:center;gap:8px}.zustand-kopf .klapp,.zustand-name{flex:1}.zustand-wert{min-width:58px;text-align:center;white-space:nowrap}.klein{font-size:.9em;margin:8px 0 0}
 .balken{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0 8px}.balken span{display:block;height:100%;border-radius:4px;transition:width .2s}
 .balken-lep{background:#b23a3a}.balken-aup{background:#3f7d3f}.balken-asp{background:#3f68a8}.balken .tief{background:repeating-linear-gradient(45deg,#d0342c 0 6px,#8f1d17 6px 12px)}
 .knopfreihe{display:flex;gap:6px}.knopfreihe button{flex:1;padding:4px 2px}
@@ -73,6 +73,23 @@ details.card>summary{cursor:pointer;margin:-12px;padding:12px}details.card>summa
 .toast button{background:none;color:inherit;border-color:currentColor}
 .start{max-width:760px;padding-top:32px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Aufklappen */
+.nurm,.menue-knopf{display:none}.kopf-menue{display:flex;gap:8px}
+.klapp{all:unset;box-sizing:border-box;cursor:pointer;min-height:34px;display:inline-flex;align-items:center;font-weight:600}
+.klapp::before,.klappkarte>h2 button::before{content:"›";content:"›" / "";flex:none;width:14px;font:400 20px/1 system-ui,sans-serif;color:var(--mut);transition:transform .15s}
+.klapp[aria-expanded=true]::before,.klappkarte>h2 button[aria-expanded=true]::before{transform:rotate(90deg)}
+.klapp:focus-visible{outline:2px solid var(--acc)}
+.klappkarte>h2 button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:6px;width:100%;min-height:36px}.klappkarte>h2 button:focus-visible{outline:2px solid var(--acc)}
+.klappkarte>h2 small{margin-left:auto;font:400 14px/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--mut);text-align:right}
+.klappkarte{padding-top:6px}.klappkarte>h2{margin-bottom:4px}.klappkarte.zu{padding-bottom:6px}.klappkarte.zu>h2{margin:0}
+.hilfe{margin-top:8px}.hilfe summary{cursor:pointer;color:var(--mut);font-size:.9em}
+.optionen>summary{display:none;cursor:pointer;color:var(--mut)}
+/* Probe: drei Würfel immer nebeneinander */
+.probe{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:8px 52px 8px 10px}.probe>button{position:absolute;right:8px;top:8px}
+.wurf{display:grid;grid-template-columns:repeat(3,64px);gap:6px;text-align:center}.wurf-feld{display:flex;flex-direction:column;align-items:center}
+.wurf .dice{margin:2px 0;font-size:20px;min-width:48px}.ausgang>b{font-size:18px}.ausgang small{display:block}
+@media (max-width:600px){.probe{padding:10px}.probe-titel{flex:1 0 100%;padding-right:48px;min-height:32px}.wurf{flex:1 0 100%;grid-template-columns:repeat(3,1fr)}.ausgang{flex:1 0 100%;text-align:center}}
+
 /* Schmale Bildschirme: Tabellenzeilen werden zu Karten, Beschriftung aus data-l; nichts ragt über den Rand */
 body:has(.plan-fest) .toast{bottom:160px}
 @media (max-width:900px){
@@ -83,8 +100,26 @@ input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
 .karten tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:8px 0;border-bottom:1px solid var(--line)}
 .karten td{border:0;padding:0;text-align:left}.karten td:empty{display:none}
 .karten td[data-l]::before{content:attr(data-l) " ";font-size:12px;font-weight:400;color:var(--mut)}
-.karten td.titel{flex:1 0 100%;font-weight:600}.karten td.akt{margin-left:auto}.karten td.inl{flex:1 0 100%}
+.karten td.titel{flex:1 0 100%;font-weight:600}.karten td.akt{margin-left:auto}.karten td.kern+td.unten{width:auto;margin-left:-8px}.karten td.inl{flex:1 0 100%}
 .karten .big{font-size:17px}
 }
-@media (max-width:600px){.sicherung>span:empty{display:none}.sicherung>button{flex:1 1 40%;padding:4px 6px}header{top:-98px}header h1{white-space:nowrap}.lang{display:none}header .ap{order:-1;margin-left:auto}header h1,header>.sel{order:-2;max-width:60vw!important;overflow:hidden;text-overflow:ellipsis}header>span:not(.ap):not(.sel){display:none}header>button{flex:1;padding:4px 6px}}
+@media (max-width:600px){
+.nurm{display:inline}.nurpc{display:none!important}
+.karten thead{display:none}.karten,.karten tbody{display:block}
+.karten tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:5px 0;border-bottom:1px solid var(--line)}
+.karten tr:last-child{border-bottom:0}
+.karten td{order:3;border:0;padding:0;text-align:left}.karten td:empty,.karten tr.zu>td:not(.titel,.kern){display:none}
+.karten td[data-l]::before{content:attr(data-l) " ";font-size:12px;font-weight:400;color:var(--mut)}
+.karten td.titel{order:0;flex:1 1 130px;min-width:0;font-weight:600}.karten td.titel.breit{flex-basis:100%}.karten td.kern{order:1}.karten td.neu{order:2}
+.karten tr.auf::after{content:"";order:2;flex:0 0 100%;height:0}
+.karten td.unten,.karten td.kern+td.unten{order:4;margin-left:auto}.karten td.inl{flex:1 0 100%}
+.karten .big{font-size:17px}.karten input[type=number]{width:58px}
+.karten td.wurfknoepfe{display:flex;flex:1;gap:6px;font-size:0}.wurfknoepfe button{flex:1;font-size:15px;margin:0!important;font-weight:600}
+main .optionen{flex:1 0 100%}.optionen>summary{display:list-item;padding:6px 0}.optionen .row{padding-top:6px}
+.grid{gap:8px}.card,.grid>.card,.spalte>.card{margin-bottom:8px}
+header{top:var(--oben,0)}
+.sicherung>span:empty{display:none}.sicherung>button{flex:1 1 40%;padding:4px 6px}header h1{white-space:nowrap}header .ap{order:-1;margin-left:auto}header h1,header>.sel{order:-2;max-width:60vw!important;overflow:hidden;text-overflow:ellipsis}header>span:not(.ap):not(.sel){display:none}header>button{padding:4px 10px}.menue-knopf{display:block}.kopf-menue{display:none;order:1}.kopf-menue.offen{display:grid;grid-template-columns:1fr 1fr;flex:1 0 100%}header>nav{order:2}}
 .start .row+.row{margin-top:10px}
+.wurf .dice{margin-right:0}
+/* Regeldaten eines Zaubers innerhalb der Tabelle: schlichte Zeilen „Bezeichnung – Wert“ */
+.karten .inline tr{display:grid;grid-template-columns:minmax(126px,30%) 1fr;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}.karten .inline td{order:0;border:0;padding:0;text-align:left;font-size:inherit}

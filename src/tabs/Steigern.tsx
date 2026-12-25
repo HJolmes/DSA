@@ -9,6 +9,7 @@ import { gleicherZauber } from '../lib/regeln'
 import { lerneZauber } from '../lib/steigern'
 import { abgeleitet, normProbe } from '../lib/calc'
 import { patch, type P } from './props'
+import { useKlapp } from './Klapp'
 import Sel, { norm } from './Sel'
 
 const key = (a: PostenArt, n: string) => `${a}:${n}`
@@ -18,7 +19,7 @@ function herunterladen(name: string, inhalt: string, typ: string) {
 }
 
 export default function Steigern({ s, setS, regeln }: P) {
-  const h = s.held
+  const h = s.held, kl = useKlapp()
   const [ziele, setZiele] = useState<Record<string, number>>({})
   const [suche, setSuche] = useState(''), [grp, setGrp] = useState('Eigenschaften')
   const [akt, setAkt] = useState(''), [aktSE, setAktSE] = useState(false)
@@ -132,18 +133,18 @@ export default function Steigern({ s, setS, regeln }: P) {
               const sp = n1.schritte[0]
               const sePost = (['talent', 'zauber', 'kampf', 'sprache'] as PostenArt[]).includes(z.art)
               return (
-                <tr key={k}>
-                  <td className="titel">{z.titel}{info.begabt && <span className="pill" title="Begabung: eine Spalte billiger, Maximum +5">Begabung</span>}{info.unfaehig && <span className="pill" title="Unfähigkeit: eine Spalte teurer">Unfähigkeit</span>}</td>
-                  <td className="n big" data-l="Aktuell">{info.wert}</td>
+                <tr key={k} {...kl.zeile(k)}>
+                  <td className="titel">{kl.titel(k, z.titel)}{info.begabt && <span className="pill" title="Begabung: eine Spalte billiger, Maximum +5">Begabung</span>}{info.unfaehig && <span className="pill" title="Unfähigkeit: eine Spalte teurer">Unfähigkeit</span>}</td>
+                  <td className="n big kern">{info.wert}</td>
                   <td className="n mut" data-l="Max" title={info.maxHinweis}>{info.max ?? '–'}</td>
                   <td data-l="Spalte">{info.basis ? <span title={sp?.teile?.join(' · ') ?? ''}>{sp?.spalte ?? info.basis}</span>
                     : <Sel value="" onChange={e => setSkt(z.art, z.name, e.target.value as SktCol)}><option value="">wählen</option>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</Sel>}</td>
-                  <td className="n" data-l="+1 kostet">{n1.fehler ? <span className="mut" title={n1.fehler}>–</span> : n1.summe}</td>
+                  <td className="n kern" data-l="AP">{n1.fehler ? <span className="mut" title={n1.fehler}>–</span> : n1.summe}</td>
                   <td data-l={sePost ? 'SE' : undefined}>{sePost && <input type="checkbox" checked={info.se} title="Spezielle Erfahrung: nächste Steigerung eine Spalte billiger, danach verbraucht" onChange={e => setS(x => setzeSE(x, z.art as 'talent', z.name, e.target.checked))} />}</td>
-                  <td className="n" data-l="Ziel"><input type="number" aria-label={`${z.titel}: Zielwert`} placeholder={String(info.wert + 1)} value={ziel ?? ''} onChange={e => { const v = e.target.value; setZiele(x => { const { [k]: _o, ...r } = x; return v === '' ? r : { ...r, [k]: Number(v) } }) }} /></td>
-                  <td className="n" data-l={pl ? 'Kosten' : undefined}>{pl ? (pl.fehler ? <span className="bad" title={pl.fehler}>!</span> : <b>{pl.summe}</b>) : ''}</td>
+                  <td className="n kern" data-l="Ziel"><input type="number" aria-label={`${z.titel}: Zielwert`} placeholder={String(info.wert + 1)} value={ziel ?? ''} onChange={e => { const v = e.target.value; setZiele(x => { const { [k]: _o, ...r } = x; return v === '' ? r : { ...r, [k]: Number(v) } }) }} /></td>
+                  <td className="n kern neu" data-l={pl ? 'Kosten' : undefined}>{pl ? (pl.fehler ? <span className="bad" title={pl.fehler}>!</span> : <b>{pl.summe}</b>) : ''}</td>
                   <td className="n mut" data-l={pl && !pl.fehler ? 'ZE' : undefined}>{pl && !pl.fehler ? Math.ceil(pl.ze) : ''}</td>
-                  <td className="akt">{pl && !pl.fehler && <button disabled={pl.summe > s.apFrei} onClick={() => { setS(x => anwenden(x, z.art, z.name, ziel) ?? x); setZiele(x => { const { [k]: _o, ...r } = x; return r }) }}>übernehmen</button>}
+                  <td className="akt kern neu">{pl && !pl.fehler && <button disabled={pl.summe > s.apFrei} onClick={() => { setS(x => anwenden(x, z.art, z.name, ziel) ?? x); setZiele(x => { const { [k]: _o, ...r } = x; return r }) }}>übernehmen</button>}
                     {pl?.fehler && <small className="bad">{pl.fehler}</small>}</td>
                 </tr>)
             })}

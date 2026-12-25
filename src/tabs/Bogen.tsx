@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ATTRS, ATTR_NAMES, type Held } from '../lib/types'
 import { abgeleitet, basis, mitVollemZustand, setzeEigenschaft, eigenschaftMax, schrittKosten, EIGENSCHAFT_SKT } from '../lib/calc'
 import Zustand from './Zustand'
+import { Hilfe, Karte, useKlapp, useSchmal } from './Klapp'
 import SfKauf from './SfKauf'
 import { steigereEins, zuruecknehmenLetzte } from '../lib/steigerung'
 import { patch, type P } from './props'
@@ -12,7 +13,7 @@ const PERSON: [keyof Held, string][] = [['rasse', 'Rasse'], ['kultur', 'Kultur']
 const LEER = <p className="mut">Noch nichts eingetragen. Oben „Bearbeiten“ einschalten.</p>
 
 export default function Bogen({ s, setS, edit, regeln }: P) {
-  const h = s.held, a = abgeleitet(h)
+  const h = s.held, a = abgeleitet(h), kl = useKlapp(), schmal = useSchmal()
   const [neuSf, setNeuSf] = useState(''), [neuSpr, setNeuSpr] = useState('')
   const setMod = (k: string, v: number) =>
     setS(x => { const alt = x.held.abgeleitet[k]; return mitVollemZustand(x, { ...x.held, abgeleitet: { ...x.held.abgeleitet, [k]: { bogen: typeof alt === 'object' ? alt.bogen : 0, mod: v } } }) })
@@ -21,33 +22,33 @@ export default function Bogen({ s, setS, edit, regeln }: P) {
     <div className="grid">
       <div className="spalte">
       <div className="card" data-tour="zustand"><h2>Zustand</h2><Zustand s={s} setS={setS} /></div>
-      <div className="card"><h2>Abgeleitete Werte</h2>
+      <Karte titel="Abgeleitete Werte" info={`MR ${a.MR} · INI ${a.INI}`} zu>
         <table><tbody>
           {([['LeP', a.LeP, 'LeP'], ['AuP', a.AuP, 'AuP'], ['AsP', a.AsP, 'AsP'], ['MR', a.MR, 'MR'], ['INI-Basis', a.INI, 'INI'],
             ['AT-Basis', a.ATB, 'AT'], ['PA-Basis', a.PAB, 'PA'], ['FK-Basis', a.FKB, 'FK'], ['Wundschwelle', a.Wundschwelle, 'Wundschwelle']] as const)
             .map(([l, v, k]) => <tr key={l}><td>{l}</td><td className="n big">{v}</td>
               {edit && <td className="n mut">Mod <input type="number" value={modOf(k)} onChange={e => setMod(k, Number(e.target.value))} /></td>}</tr>)}
         </tbody></table>
-        <p className="mut">Basis aus Eigenschaften + Modifikator (Rasse, Kultur, Profession, Vorteile, Zukauf).</p></div>
-      <div className="card"><h2>Sprachen & Schriften</h2>
+        <Hilfe>Basis aus Eigenschaften + Modifikator (Rasse, Kultur, Profession, Vorteile, Zukauf).</Hilfe></Karte>
+      <Karte titel="Sprachen & Schriften" info={h.sprachen.length} zu>
         {!h.sprachen.length && !edit && LEER}<table><tbody>{h.sprachen.map(x => <tr key={x.name}><td>{x.name}</td>
           <td className="n">{edit ? <input type="number" value={x.taw} onChange={e => patch(setS, { sprachen: h.sprachen.map(y => y.name === x.name ? { ...y, taw: Number(e.target.value) } : y) })} /> : <>{x.taw}{x.komp ? ` / ${x.komp}` : ''}</>}</td>
           {edit && <td><button onClick={() => patch(setS, { sprachen: h.sprachen.filter(y => y.name !== x.name) })}>×</button></td>}</tr>)}</tbody></table>
         {edit && <div className="row"><input value={neuSpr} onChange={e => setNeuSpr(e.target.value)} placeholder="Sprache/Schrift" />
-          <button disabled={!neuSpr.trim() || h.sprachen.some(x => x.name === neuSpr.trim())} onClick={() => { patch(setS, { sprachen: [...h.sprachen, { name: neuSpr.trim(), komp: null, taw: 0 }] }); setNeuSpr('') }}>+</button></div>}</div>
+          <button disabled={!neuSpr.trim() || h.sprachen.some(x => x.name === neuSpr.trim())} onClick={() => { patch(setS, { sprachen: [...h.sprachen, { name: neuSpr.trim(), komp: null, taw: 0 }] }); setNeuSpr('') }}>+</button></div>}</Karte>
       </div>
       <div className="spalte">
       <div className="card" data-tour="eigenschaften"><h2>Eigenschaften</h2>
-        <table><thead><tr><th>Eigenschaft</th><th className="n">Wert</th><th className="n" title="Startwert nach der Generierung">Gen.</th><th className="n">Mod</th><th className="n">Max</th>{!edit && <><th className="n">AP</th><th /></>}</tr></thead><tbody>
+        <table className={schmal ? 'karten' : undefined}><thead><tr><th>Eigenschaft</th><th className="n">Wert</th><th className="n" title="Startwert nach der Generierung">Gen.</th><th className="n">Mod</th><th className="n">Max</th>{!edit && <><th className="n">AP</th><th /></>}</tr></thead><tbody>
           {ATTRS.map(k => { const e = h.eigenschaften[k]; const max = eigenschaftMax(e), kost = schrittKosten(EIGENSCHAFT_SKT, e.aktuell + 1); return (
-            <tr key={k}><td title={ATTR_NAMES[k]}><span className="lang">{ATTR_NAMES[k]} (</span>{k}<span className="lang">)</span></td>
-              <td className="n big">{edit ? <input type="number" aria-label={ATTR_NAMES[k]} value={e.aktuell} onChange={ev => { const v = Number(ev.target.value); setS(x => setzeEigenschaft(x, k, v)) }} /> : e.aktuell}</td>
-              {(['gen', 'mod'] as const).map(f => <td key={f} className="n mut">{edit ? <input type="number" aria-label={`${ATTR_NAMES[k]} ${f === 'gen' ? 'Startwert' : 'Modifikator'}`} value={e[f]} onChange={ev => { const v = Number(ev.target.value); setS(x => ({ ...x, held: { ...x.held, eigenschaften: { ...x.held.eigenschaften, [k]: { ...x.held.eigenschaften[k], [f]: v } } } })) }} /> : f === 'mod' && e.mod >= 0 ? `+${e.mod}` : e[f]}</td>)}
-              <td className="n mut">{max}</td>{!edit && <><td className="n">{kost}</td>
-              <td className="akt"><button aria-label={`${ATTR_NAMES[k]} steigern`} title={e.aktuell >= max ? 'Maximum erreicht' : kost > s.apFrei ? `Zu wenig AP (${kost} nötig)` : `Für ${kost} AP steigern`} disabled={e.aktuell >= max || kost > s.apFrei} onClick={() => setS(x => steigereEins(x, 'eigenschaft', k) ?? x)}>+1</button></td></>}</tr>) })}
+            <tr key={k} {...kl.zeile(k)}><td className="titel">{kl.titel(k, `${ATTR_NAMES[k]} (${k})`)}</td>
+              <td className="n big kern">{edit ? <input type="number" aria-label={ATTR_NAMES[k]} value={e.aktuell} onChange={ev => { const v = Number(ev.target.value); setS(x => setzeEigenschaft(x, k, v)) }} /> : e.aktuell}</td>
+              {(['gen', 'mod'] as const).map(f => <td key={f} className="n mut" data-l={f === 'gen' ? 'Gen.' : 'Mod'}>{edit ? <input type="number" aria-label={`${ATTR_NAMES[k]} ${f === 'gen' ? 'Startwert' : 'Modifikator'}`} value={e[f]} onChange={ev => { const v = Number(ev.target.value); setS(x => ({ ...x, held: { ...x.held, eigenschaften: { ...x.held.eigenschaften, [k]: { ...x.held.eigenschaften[k], [f]: v } } } })) }} /> : f === 'mod' && e.mod >= 0 ? `+${e.mod}` : e[f]}</td>)}
+              <td className="n mut" data-l="Max">{max}</td>{!edit && <><td className="n nurpc">{kost}</td>
+              <td className="akt unten"><button aria-label={`${ATTR_NAMES[k]} steigern`} title={e.aktuell >= max ? 'Maximum erreicht' : kost > s.apFrei ? `Zu wenig AP (${kost} nötig)` : `Für ${kost} AP steigern`} disabled={e.aktuell >= max || kost > s.apFrei} onClick={() => setS(x => steigereEins(x, 'eigenschaft', k) ?? x)}>+1<span className="nurm"> steigern · {kost} AP</span></button></td></>}</tr>) })}
         </tbody></table>
-        <p className="mut">{edit ? 'Bei einem neuen Helden zieht „Gen.“ (Startwert) mit dem Wert mit. ' : `AP frei: ${s.apFrei}. Spalte H. `}Maximum = 1,5 × (Gen. + Mod), aufgerundet. <button disabled={!s.log.length} onClick={() => setS(zuruecknehmenLetzte)}>↶ Letzte Steigerung zurück</button></p></div>
-      <div className="card"><h2>Sonderfertigkeiten</h2>
+        <Hilfe>{edit ? 'Bei einem neuen Helden zieht „Gen.“ (Startwert) mit dem Wert mit. ' : `AP frei: ${s.apFrei}. Spalte H. `}Maximum = 1,5 × (Gen. + Mod), aufgerundet.</Hilfe>{!!s.log.length && <button disabled={!s.log.length} onClick={() => setS(zuruecknehmenLetzte)}>↶ Letzte Steigerung zurück</button>}</div>
+      <Karte titel="Sonderfertigkeiten" info={h.sf.length} zu>
         {!h.sf.length && !edit && LEER}{h.sf.map(v => <span className="pill" key={v}>{v}{edit && <button onClick={() => patch(setS, { sf: h.sf.filter(x => x !== v) })}>×</button>}</span>)}
         {(() => {
           const gl = (a: string, b: string) => { const x = a.toLowerCase(), y = b.toLowerCase(); return x === y || x.startsWith(y + ' ') || y.startsWith(x + ' ') }
@@ -57,22 +58,22 @@ export default function Bogen({ s, setS, edit, regeln }: P) {
         })()}
         <details style={{ marginTop: 8 }}><summary>SF kaufen</summary><SfKauf s={s} setS={setS} regeln={regeln} /></details>
         {edit && <div className="row"><input value={neuSf} onChange={e => setNeuSf(e.target.value)} placeholder="SF hinzufügen" />
-          <button disabled={!neuSf.trim() || h.sf.includes(neuSf.trim())} onClick={() => { patch(setS, { sf: [...h.sf, neuSf.trim()] }); setNeuSf('') }}>+</button></div>}</div>
-      <div className="card"><h2>Vorteile</h2>
+          <button disabled={!neuSf.trim() || h.sf.includes(neuSf.trim())} onClick={() => { patch(setS, { sf: [...h.sf, neuSf.trim()] }); setNeuSf('') }}>+</button></div>}</Karte>
+      <Karte titel="Vorteile" info={h.vorteile.length} zu>
         {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.vorteile.join(', ')} onChange={e => patch(setS, { vorteile: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} />
-          : h.vorteile.length ? h.vorteile.map(v => <span className="pill" key={v}>{v}</span>) : LEER}</div>
-      <div className="card"><h2>Nachteile</h2>
-        {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.nachteileText} onChange={e => patch(setS, { nachteileText: e.target.value })} /> : h.nachteileText ? <p>{h.nachteileText}</p> : LEER}</div>
+          : h.vorteile.length ? h.vorteile.map(v => <span className="pill" key={v}>{v}</span>) : LEER}</Karte>
+      <Karte titel="Nachteile" info={h.nachteileText ? '' : '–'} zu>
+        {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.nachteileText} onChange={e => patch(setS, { nachteileText: e.target.value })} /> : h.nachteileText ? <p>{h.nachteileText}</p> : LEER}</Karte>
       </div>
       <div className="spalte">
-      <div className="card"><h2>Person</h2>
+      <Karte titel="Person" info={[h.rasse, h.profession].filter(Boolean).join(' · ')} zu>
         <table><tbody>
           {edit && <tr><td className="mut">Name</td><td><input value={h.name} onChange={e => patch(setS, { name: e.target.value })} /></td></tr>}
           {PERSON.map(([k, l]) => <tr key={k}><td className="mut">{l}</td>
             <td>{edit ? <input value={String(h[k] ?? '')} onChange={e => patch(setS, { [k]: e.target.value } as Partial<Held>)} /> : String(h[k] ?? '') || <span className="mut">–</span>}</td></tr>)}
           <tr><td className="mut">Sozialstatus</td><td>{edit ? <input type="number" value={h.sozialstatus} onChange={e => patch(setS, { sozialstatus: Number(e.target.value) })} /> : h.sozialstatus}</td></tr>
-        </tbody></table></div>
-      <div className="card"><h2>Besitz & Rüstung</h2>
+        </tbody></table></Karte>
+      <Karte titel="Besitz & Rüstung" info={`${h.geld.D} D · RS ${h.ruestung.rs}`} zu>
         {edit ? <div className="row">{(['D', 'S', 'H', 'K'] as const).map(k => <label key={k}>{k} <input type="number" value={h.geld[k]} onChange={e => patch(setS, { geld: { ...h.geld, [k]: Number(e.target.value) } })} /></label>)}</div>
           : <p>{h.geld.D} D, {h.geld.S} S, {h.geld.H} H, {h.geld.K} K</p>}
         {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.ausruestung.join(', ')} onChange={e => patch(setS, { ausruestung: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} />
@@ -80,7 +81,7 @@ export default function Bogen({ s, setS, edit, regeln }: P) {
         {edit ? <div className="row">
           <input value={h.ruestung.name} onChange={e => patch(setS, { ruestung: { ...h.ruestung, name: e.target.value } })} />
           {(['rs', 'be', 'gewoehnung'] as const).map(k => <label key={k}>{k === 'gewoehnung' ? 'Gewöhnung' : k.toUpperCase()} <input type="number" value={h.ruestung[k]} onChange={e => patch(setS, { ruestung: { ...h.ruestung, [k]: Number(e.target.value) } })} /></label>)}</div>
-          : <p className="mut">Rüstung: {h.ruestung.name} (RS {h.ruestung.rs}, BE {h.ruestung.be})</p>}</div>
+          : <p className="mut">Rüstung: {h.ruestung.name} (RS {h.ruestung.rs}, BE {h.ruestung.be})</p>}</Karte>
       </div>
     </div>
   )

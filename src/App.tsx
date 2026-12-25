@@ -23,6 +23,7 @@ import { istKorrekturen, zusammenfuehren, type Korrekturen } from './lib/korrekt
 import { gruppeZuKorrekturen, holeEintraege, kombiniere, ladeZugang, speichereZugang, type GEintrag, type Gruppe, type Zugang } from './lib/teilen'
 import Sel from './tabs/Sel'
 import Designwahl from './tabs/Designwahl'
+import { useSchmal } from './tabs/Klapp'
 import SicherungKarte from './tabs/SicherungKarte'
 import { useOnlineSicherung } from './tabs/useOnlineSicherung'
 import { holeSicherung, pruefsumme, speichereBasis, speichereHash, zielVon } from './lib/sicherung'
@@ -60,6 +61,14 @@ export default function App() {
   sRef.current = s; aktivRef.current = aktivId
   const [tab, setTab] = useState<Tab>('Bogen')
   const navRef = useRef<HTMLElement>(null)
+  const schmal = useSchmal()
+  const [menue, setMenue] = useState(false)
+  // Beim Scrollen bleibt auf dem Handy genau die Reiterleiste stehen: Kopfhöhe darüber messen (Schriften und Design unterscheiden sich)
+  useEffect(() => {
+    const n = navRef.current, k = n?.parentElement; if (!n || !k) return
+    const o = new ResizeObserver(() => k.style.setProperty('--oben', `${-n.offsetTop}px`))
+    o.observe(k); return () => o.disconnect()
+  }, [!!s]) // eslint-disable-line react-hooks/exhaustive-deps
   // Schmale Bildschirme: der aktive Reiter bleibt in der wischbaren Leiste sichtbar
   useEffect(() => { const n = navRef.current, b = n?.querySelector<HTMLElement>('.on'); if (n && b) n.scrollTo({ left: b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2 }) }, [tab])
   const [edit, setEdit] = useState(false)
@@ -248,6 +257,7 @@ export default function App() {
   }
   const input = <input ref={file} type="file" accept=".xlsx,.xlsm,application/json" hidden onChange={e => laden_(e.target.files?.[0])} />
 
+  const sichProblem = ['konflikt', 'neuer', 'fehler'].includes(sich.z.status)
   const kopieFehlt = ungesichert && sich.z.status !== 'ok'
 
   if (!s) return (
@@ -275,12 +285,15 @@ export default function App() {
         {index.helden.length > 1
           ? <Sel value={aktivId ?? ''} onChange={e => wechselZu(e.target.value)} title="Held wechseln" style={{ fontWeight: 700, color: 'var(--acc)', maxWidth: 220 }}>{index.helden.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</Sel>
           : <h1>{s.held.name}</h1>}
-        <button data-tour="helden" className={verwalten ? 'on' : ''} onClick={() => setVerwalten(v => !v)} title="Helden verwalten und hinzufügen">Helden ({index.helden.length})</button>
-                <span style={{ flex: 1 }} />
+        <span style={{ flex: 1 }} />
         <span className="ap" title="Freie Abenteuerpunkte">AP frei <b>{s.apFrei}</b></span>
-        <button data-tour="bearbeiten" className={edit ? 'on' : ''} onClick={() => setEdit(e => !e)}>{edit ? 'Bearbeiten: an' : 'Bearbeiten'}</button>
+        <button className="menue-knopf" aria-expanded={menue} onClick={() => setMenue(m => !m)}>☰ Menü</button>
+        <div className={'kopf-menue' + (menue || tour ? ' offen' : '')} onClick={() => setMenue(false)}>
+        <button data-tour="helden" className={verwalten ? 'on' : ''} onClick={() => setVerwalten(v => !v)} title="Helden verwalten und hinzufügen">Helden ({index.helden.length})</button>
+                <button data-tour="bearbeiten" className={edit ? 'on' : ''} onClick={() => setEdit(e => !e)}>{edit ? 'Bearbeiten: an' : 'Bearbeiten'}</button>
         <button onClick={() => { herunterladen(s); markiere(json) }}>Export</button>
         <button onClick={() => { setVerwalten(false); setTour({ neu: false }) }} title="Geführte Tour durch den Heldenbogen">Tour</button>
+        </div>
         {input}
         <nav data-tour="tabs" ref={navRef} aria-label="Bereiche">{TABS.map(t => <button key={t} className={t === tab ? 'on' : ''} aria-current={t === tab ? 'page' : undefined} onClick={() => { setTab(t); window.scrollTo({ top: 0 }) }}>{t}</button>)}</nav>
       </header>
@@ -297,18 +310,18 @@ export default function App() {
           <div className="card"><h2>Hinweise zum Import</h2>
             <ul>{hinweise.map(h => <li key={h}>{h}</li>)}</ul>
             <button onClick={() => setHinweise([])}>Ausblenden</button></div>)}
-        <div data-tour="sicherung" className="card row sicherung">
-          <b className="ok">✓ Im Browser gespeichert</b>
-          <span className={kopieFehlt ? '' : 'mut'}>{kopieFehlt ? '● Aktueller Stand ohne Sicherungskopie' : `Sicherungskopie aktuell${zeit ? ` (${zeit})` : ''}`}{dateiSicherungMoeglich() && handle && (erlaubt ? ` · Datei „${handle.name}“: automatisch` : ' · Datei-Sicherung pausiert: ein Tippen verbindet sie wieder')}</span>
+        {(!schmal || tab === 'Bogen' || sichProblem) && <div data-tour="sicherung" className="card row sicherung">
+          <b className="ok">✓ Gespeichert</b>
+          <span className={kopieFehlt ? '' : 'mut'}>{kopieFehlt ? 'Ohne aktuelle Sicherungskopie' : `Sicherungskopie aktuell${zeit ? ` (${zeit})` : ''}`}{dateiSicherungMoeglich() && handle && (erlaubt ? ` · Datei „${handle.name}“: automatisch` : ' · Datei-Sicherung pausiert: ein Tippen verbindet sie wieder')}</span>
           <span style={{ flex: 1 }} />
           <button className={sichOffen || sich.z.status === 'konflikt' || sich.z.status === 'neuer' ? 'on' : ''} onClick={() => setSichOffen(o => !o)} title="Online-Sicherung dieses Helden">☁ {s.sicherung ? ({ aus: 'Online', wartet: 'Online: folgt', laeuft: 'Online: sichere …', ok: 'Online ✓', fehler: 'Online: Fehler', konflikt: 'Online: Konflikt', neuer: 'Online: neuer Stand' } as Record<string, string>)[sich.z.status] : 'Online-Sicherung'}</button>
           {dateiSicherungMoeglich() ? (
             handle ? (erlaubt ? <button onClick={dateiLoesen}>Datei-Sicherung beenden</button> : <button className="on" onClick={dateiErlauben}>Sicherungsdatei „{handle.name}“ wieder verbinden</button>)
-              : <button onClick={dateiVerbinden}>Auto-Sicherung in Datei …</button>
+              : <button onClick={dateiVerbinden}>In Datei sichern …</button>
           ) : null}
-        </div>
+        </div>}
         {dateiFehler && <p className="bad">{dateiFehler}</p>}
-        {(sichOffen || sich.z.status === 'konflikt' || sich.z.status === 'neuer') && <SicherungKarte s={s} hook={sich} zugang={zugang} ladeAlsNeuen={ladeAlsNeuen} schliessen={() => setSichOffen(false)} />}
+        {((sichOffen && (!schmal || tab === 'Bogen')) || sich.z.status === 'konflikt' || sich.z.status === 'neuer') && <SicherungKarte s={s} hook={sich} zugang={zugang} ladeAlsNeuen={ladeAlsNeuen} schliessen={() => setSichOffen(false)} />}
         {edit && <div className="card row hinweis"><b>Bearbeiten-Modus</b><span>Werte frei eintragen, ohne AP-Kosten.</span><span style={{ flex: 1 }} /><button onClick={() => setEdit(false)}>Fertig</button></div>}
         <Fragment key={aktivId}>
         {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
