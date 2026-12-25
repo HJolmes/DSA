@@ -87,3 +87,4 @@ input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
 .karten .big{font-size:17px}
 }
 @media (max-width:600px){.sicherung>span:empty{display:none}.sicherung>button{flex:1 1 40%;padding:4px 6px}header{top:-98px}header h1{white-space:nowrap}.lang{display:none}header .ap{order:-1;margin-left:auto}header h1,header>.sel{order:-2;max-width:60vw!important;overflow:hidden;text-overflow:ellipsis}header>span:not(.ap):not(.sel){display:none}header>button{flex:1;padding:4px 6px}}
+.start .row+.row{margin-top:10px}

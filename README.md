@@ -28,6 +28,10 @@ Alle Daten bleiben im Browser (localStorage, automatisch). Zusätzlich zeigt die
 
 - **Auswahlfelder mit Eingabe:** Jedes Auswahlfeld ist durchsuchbar (Teiltreffer, ohne Groß-/Kleinschreibung und Umlaute; Pfeiltasten, Enter, Esc). In *Steigern* filtert ein Suchfeld alle Talente, Zauber und Kampftalente; geplante Ziele bleiben im Plan, auch wenn ihre Zeile ausgeblendet ist. Eingabefelder und Listen sind im dunklen Modus lesbar.
 
+## Design
+
+Am Seitenende umschaltbar: „Aventurien“ (Standard: Pergament, Leder, gotische Überschriften) oder „Schlicht“. Beide folgen dem hellen/dunklen Modus des Geräts. Eigene Gestaltung ohne Grafiken oder Logos aus den Büchern; Schriften Grenze Gotisch und Alegreya (SIL Open Font License), von der Seite selbst ausgeliefert.
+
 ## Tour
 
 Beim ersten Öffnen eines Heldenbogens und bei jedem neu angelegten leeren Helden startet eine geführte Tour (bis zu 14 Schritte, bei einem neuen Helden einer mehr). Sie lässt sich mit „Überspringen“ oder Esc jederzeit beenden oder mit „Weiter“ (auch Pfeiltaste rechts) bis „Fertig“ durchklicken. „Bei neuen Helden nicht mehr automatisch zeigen“ schaltet den Automatikstart ab; der Knopf „Tour“ in der Kopfleiste startet sie jederzeit neu. Die Tour zeigt nur, was auf dem jeweiligen Gerät funktioniert: „Als App installieren“ erscheint nicht, wenn die App schon installiert ist oder der Browser keine Installation anbietet (PC außer Chrome/Edge/Opera); die Auto-Sicherung in eine Datei (Knopf, Statusanzeige, Tour-Text) gibt es nur dort, wo der Browser sie kann (Chrome/Edge am PC). Dazu kommen kurze Hinweise „Für dein Gerät“ (Android, iPhone/iPad, PC).
