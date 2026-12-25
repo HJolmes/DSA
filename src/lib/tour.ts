@@ -11,10 +11,10 @@ export const KEY_AUS = 'dsa41-tour-aus'
 
 /** Schritte der Tour. „anker“ = Wert des Attributs data-tour im Bogen; fehlt der Anker, erscheint der Schritt mittig. „nur: neu“ = nur bei neu angelegtem leeren Helden. */
 export const SCHRITTE: TourSchritt[] = [
-  { id: 'willkommen', titel: 'Willkommen', text: 'Das ist dein digitaler Heldenbogen für DSA 4.1. Dein Held liegt nur in diesem Browser, es wird nichts hochgeladen. Die Tour zeigt dir die wichtigsten Stellen. Du kannst sie jederzeit überspringen oder ganz durchklicken.', tab: 'Bogen' },
+  { id: 'willkommen', titel: 'Willkommen', text: 'Das ist dein digitaler Heldenbogen für DSA 4.1. Dein Held liegt nur in diesem Browser; hochgeladen wird nur, wenn du eine Online-Sicherung oder Gruppe einrichtest. Die Tour zeigt dir die wichtigsten Stellen. Du kannst sie jederzeit überspringen oder ganz durchklicken.', tab: 'Bogen' },
   { id: 'helden', titel: 'Mehrere Helden', anker: 'helden', text: 'Hier verwaltest du alle Helden: öffnen, duplizieren, exportieren, löschen und neue hinzufügen (Excel-Heldenblatt, JSON-Export oder ein leerer Held). Jeder Browser-Tab kann einen eigenen Helden zeigen.' },
   { id: 'bearbeiten', titel: 'Bearbeiten-Modus', anker: 'bearbeiten', nur: 'neu', text: 'Bei einem neuen Helden ist „Bearbeiten“ eingeschaltet: Eigenschaften, Talente, Zauber, Waffen und SF trägst du ohne AP-Kosten ein. Schalte es danach wieder aus, damit Steigern AP kostet.' },
-  { id: 'tabs', titel: 'Bereiche', anker: 'tabs', text: 'Bogen, Talente, Zauber, Kampf, Steigern, Würfler und Regeln: hier wechselst du zwischen den Bereichen.' },
+  { id: 'tabs', titel: 'Bereiche', anker: 'tabs', text: 'Bogen, Talente, Zauber, Kampf, Steigern, Begleiter, Würfler und Regeln: hier wechselst du zwischen den Bereichen.' },
   { id: 'eigenschaften', titel: 'Eigenschaften', anker: 'eigenschaften', tab: 'Bogen', text: 'Eigenschaftswerte mit Modifikator und Höchstwert. Mit „+1“ steigerst du gegen AP (Spalte H, Maximum 1,5 × Startwert). Im Bearbeiten-Modus trägst du die Werte direkt ein.' },
   { id: 'zustand', titel: 'Zustand', anker: 'zustand', tab: 'Bogen', text: 'Lebensenergie, Ausdauer, Astralenergie und Wunden mit „−1“, „+1“ und „voll“. Die Höchstwerte rechnet das Tool aus den Eigenschaften und Zukäufen.' },
   { id: 'talente', titel: 'Talente und Proben', anker: 'talente', tab: 'Talente', text: 'Pro Talent siehst du die Probe mit deinen aktuellen Eigenschaftswerten, den TaW und die Kosten für „+1“. Mit 🎲 würfelst du die Probe; das Ergebnis erscheint direkt darunter, jeder W20 gegen seinen Wert.' },

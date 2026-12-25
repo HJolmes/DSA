@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import type { Spielstand } from './lib/types'
 import { normalisieren, herunterladen } from './lib/storage'
 import { aktiverHeld, dupliziereHeld, fuegeHeldHinzu, heldKey, KEY_INDEX, ladeHeld, ladeIndex, loescheHeld, migriereAlt, setzeAktiv, speichereHeld, type Index, type StorageLike } from './lib/helden'
 import HeldenTab from './tabs/Helden'
 import Tour, { type TourEnde } from './tabs/Tour'
 import { markiereTourGesehen, schalteTourAus, schalteTourAn, erkenneUmgebung, schritteFuer, sollAutomatischStarten, tourAus } from './lib/tour'
+import { kannZurueck, zuruecknehmenId } from './lib/steigerung'
 import { ausHeldenblatt } from './lib/heldenblatt'
 import { istRegeldaten } from './lib/regeln'
 import { neuerHeld } from './lib/neu'
@@ -35,6 +36,10 @@ const sicher = (get: () => Storage): StorageLike => {
 }
 const LS = sicher(() => localStorage), SS = sicher(() => sessionStorage)
 
+/** Prüfsumme der letzten Sicherungskopie (Export/Datei) je Held, damit die Anzeige auch nach dem Neuladen stimmt. */
+const KEY_KOPIE = 'dsa41-kopie:'
+const merkeKopie = (id: string, j: string) => { try { LS.setItem(KEY_KOPIE + id, pruefsumme(j)) } catch { /* ignore */ } }
+
 export default function App() {
   // Mehrere Helden: je Held ein eigener Speicherplatz; der aktive Held gilt pro Browser-Tab
   const [boot] = useState(() => {
@@ -53,6 +58,9 @@ export default function App() {
   const sRef = useRef(s), aktivRef = useRef(aktivId)
   sRef.current = s; aktivRef.current = aktivId
   const [tab, setTab] = useState<Tab>('Bogen')
+  const navRef = useRef<HTMLElement>(null)
+  // Schmale Bildschirme: der aktive Reiter bleibt in der wischbaren Leiste sichtbar
+  useEffect(() => { const n = navRef.current, b = n?.querySelector<HTMLElement>('.on'); if (n && b) n.scrollTo({ left: b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2 }) }, [tab])
   const [edit, setEdit] = useState(false)
   const [fehler, setFehler] = useState('')
   const [neueVersion, setNeueVersion] = useState(false)
@@ -67,6 +75,16 @@ export default function App() {
     if (nichtMehr) schalteTourAus(LS); else schalteTourAn(LS)
     setTour(null); setTab('Bogen')
   }
+  // Nach jeder Buchung kurz anzeigen, was passiert ist, mit „Rückgängig“
+  const [toast, setToast] = useState<{ id: string; text: string } | null>(null)
+  const logStand = useRef({ held: aktivId, n: s?.log.length ?? 0 })
+  useEffect(() => {
+    const alt = logStand.current, n = s?.log.length ?? 0, e = s?.log[n - 1]
+    logStand.current = { held: aktivId, n }
+    if (alt.held === aktivId && n > alt.n && e?.id && Date.now() - Date.parse(e.t) < 3000) setToast({ id: e.id, text: n - alt.n > 1 ? `${n - alt.n} Buchungen übernommen` : `${e.text}${e.ap ? ` (${e.ap} AP)` : ''}` })
+    else if (alt.held !== aktivId || n < alt.n) setToast(null)
+  }, [s?.log, aktivId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 7000); return () => clearTimeout(t) }, [toast])
   const file = useRef<HTMLInputElement>(null)
   // Regeldaten: lokal gespeichert, bei Start automatisch aktualisiert (max. alle 12 h)
   const [regeln, setRegeln] = useState<Regeldaten | null>(null)
@@ -115,7 +133,7 @@ export default function App() {
   const [gesichert, setGesichert] = useState<string>('')
   const [zeit, setZeit] = useState('')
   const json = s ? JSON.stringify(s) : ''
-  const ungesichert = !!s && json !== gesichert
+  const ungesichert = !!s && json !== gesichert && !(aktivId && LS.getItem(KEY_KOPIE + aktivId) === pruefsumme(json))
   useEffect(() => {
     if (!s || !aktivId || LS.getItem(heldKey(aktivId)) === json) return
     speichereHeld(LS, aktivId, s)
@@ -147,7 +165,7 @@ export default function App() {
     window.addEventListener('storage', f); return () => window.removeEventListener('storage', f)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // gerade geladener Stand gilt als gesichert (kommt aus Datei/Blatt oder Browser)
-  const markiere = (j: string) => { if (aktivRef.current) gesichertMap.current[aktivRef.current] = j; setGesichert(j); setZeit(new Date().toLocaleTimeString('de-DE')) }
+  const markiere = (j: string) => { if (aktivRef.current) { gesichertMap.current[aktivRef.current] = j; merkeKopie(aktivRef.current, j) } setGesichert(j); setZeit(new Date().toLocaleTimeString('de-DE')) }
   useEffect(() => {
     if (!s || !handle || !erlaubt || json === gesichert) return
     const t = setTimeout(() => {
@@ -188,7 +206,7 @@ export default function App() {
   /** Neuen Helden aufnehmen (immer als eigener Eintrag) und öffnen. */
   function neuerEintrag(stand: Spielstand, gesichertJson?: string) {
     const id = fuegeHeldHinzu(LS, stand)
-    if (gesichertJson) gesichertMap.current[id] = gesichertJson
+    if (gesichertJson) { gesichertMap.current[id] = gesichertJson; merkeKopie(id, gesichertJson) }
     wechselZu(id); setVerwalten(false); setTab('Bogen')
   }
 
@@ -229,8 +247,10 @@ export default function App() {
   }
   const input = <input ref={file} type="file" accept=".xlsx,.xlsm,application/json" hidden onChange={e => laden_(e.target.files?.[0])} />
 
+  const kopieFehlt = ungesichert && sich.z.status !== 'ok'
+
   if (!s) return (
-    <main>
+    <main className="start">
       <div className="card">
         <h2>DSA 4.1 Heldenbogen</h2>
         <p>Digitaler Heldenbogen für DSA 4.1: Steigern mit AP-Kosten, Kampfwerte, Proben-Würfler.</p>
@@ -254,20 +274,20 @@ export default function App() {
           ? <Sel value={aktivId ?? ''} onChange={e => wechselZu(e.target.value)} title="Held wechseln" style={{ fontWeight: 700, color: 'var(--acc)', maxWidth: 220 }}>{index.helden.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</Sel>
           : <h1>{s.held.name}</h1>}
         <button data-tour="helden" className={verwalten ? 'on' : ''} onClick={() => setVerwalten(v => !v)} title="Helden verwalten und hinzufügen">Helden ({index.helden.length})</button>
-        <nav data-tour="tabs">{TABS.map(t => <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</nav>
-        <span style={{ flex: 1 }} />
-        <span className="mut">AP frei: <b>{s.apFrei}</b></span>
+                <span style={{ flex: 1 }} />
+        <span className="ap" title="Freie Abenteuerpunkte">AP frei <b>{s.apFrei}</b></span>
         <button data-tour="bearbeiten" className={edit ? 'on' : ''} onClick={() => setEdit(e => !e)}>{edit ? 'Bearbeiten: an' : 'Bearbeiten'}</button>
         <button onClick={() => { herunterladen(s); markiere(json) }}>Export</button>
         <button onClick={() => { setVerwalten(false); setTour({ neu: false }) }} title="Geführte Tour durch den Heldenbogen">Tour</button>
         {input}
+        <nav data-tour="tabs" ref={navRef} aria-label="Bereiche">{TABS.map(t => <button key={t} className={t === tab ? 'on' : ''} aria-current={t === tab ? 'page' : undefined} onClick={() => { setTab(t); window.scrollTo({ top: 0 }) }}>{t}</button>)}</nav>
       </header>
       {tour && <Tour schritte={schritteFuer(tour.neu, erkenneUmgebung())} onTab={setTab} onEnde={tourEnde} nichtMehrVorgabe={tourAus(LS)} />}
       <main>
         {verwalten && <HeldenTab helden={index.helden} aktiv={aktivId} st={LS}
           onOeffnen={id => { wechselZu(id); setVerwalten(false) }}
           onDuplizieren={id => { const n = dupliziereHeld(LS, id); if (n) { wechselZu(n); setVerwalten(false) } }}
-          onLoeschen={id => { handleSpeichern(id, null); const i = loescheHeld(LS, id); if (id === aktivId) wechselZu(i.aktiv ?? null, false); else setIndex(i) }}
+          onLoeschen={id => { handleSpeichern(id, null); LS.removeItem(KEY_KOPIE + id); const i = loescheHeld(LS, id); if (id === aktivId) wechselZu(i.aktiv ?? null, false); else setIndex(i) }}
           onExcel={() => file.current?.click()} onLaden={() => file.current?.click()} onNeu={() => { neuerEintrag(neuerHeld()); setEdit(true); if (sollAutomatischStarten(LS, true)) setTour({ neu: true }) }} onSchliessen={() => setVerwalten(false)} />}
         {neueVersion && <div className="card row"><b>Neue Version verfügbar.</b><button className="on" onClick={() => location.reload()}>Jetzt neu laden</button><span className="mut">Dein Held bleibt gespeichert.</span></div>}
         {fehler && <p className="bad">{fehler}</p>}
@@ -275,9 +295,9 @@ export default function App() {
           <div className="card"><h2>Hinweise zum Import</h2>
             <ul>{hinweise.map(h => <li key={h}>{h}</li>)}</ul>
             <button onClick={() => setHinweise([])}>Ausblenden</button></div>)}
-        <div data-tour="sicherung" className={'card row ' + (ungesichert ? 'warn' : '')}>
-          <span>{ungesichert ? <b className="bad">● Nicht gesichert</b> : <b className="ok">✓ Gesichert{zeit ? ` (${zeit})` : ''}</b>}</span>
-          <span className="mut">Browser-Speicher: automatisch.{dateiSicherungMoeglich() && (handle && erlaubt ? ` Datei „${handle.name}“: automatisch.` : handle ? ' Datei-Sicherung pausiert: ein Tippen verbindet sie wieder.' : ' Datei-Sicherung: aus.')}</span>
+        <div data-tour="sicherung" className="card row sicherung">
+          <b className="ok">✓ Im Browser gespeichert</b>
+          <span className={kopieFehlt ? '' : 'mut'}>{kopieFehlt ? '● Aktueller Stand ohne Sicherungskopie' : `Sicherungskopie aktuell${zeit ? ` (${zeit})` : ''}`}{dateiSicherungMoeglich() && handle && (erlaubt ? ` · Datei „${handle.name}“: automatisch` : ' · Datei-Sicherung pausiert: ein Tippen verbindet sie wieder')}</span>
           <span style={{ flex: 1 }} />
           <button className={sichOffen || sich.z.status === 'konflikt' || sich.z.status === 'neuer' ? 'on' : ''} onClick={() => setSichOffen(o => !o)} title="Online-Sicherung dieses Helden">☁ {s.sicherung ? ({ aus: 'Online', wartet: 'Online: folgt', laeuft: 'Online: sichere …', ok: 'Online ✓', fehler: 'Online: Fehler', konflikt: 'Online: Konflikt', neuer: 'Online: neuer Stand' } as Record<string, string>)[sich.z.status] : 'Online-Sicherung'}</button>
           {dateiSicherungMoeglich() ? (
@@ -287,7 +307,8 @@ export default function App() {
         </div>
         {dateiFehler && <p className="bad">{dateiFehler}</p>}
         {(sichOffen || sich.z.status === 'konflikt' || sich.z.status === 'neuer') && <SicherungKarte s={s} hook={sich} zugang={zugang} ladeAlsNeuen={ladeAlsNeuen} schliessen={() => setSichOffen(false)} />}
-        {edit && <p className="mut">Bearbeiten-Modus: Änderungen kosten keine AP.</p>}
+        {edit && <div className="card row hinweis"><b>Bearbeiten-Modus</b><span>Werte frei eintragen, ohne AP-Kosten.</span><span style={{ flex: 1 }} /><button onClick={() => setEdit(false)}>Fertig</button></div>}
+        <Fragment key={aktivId}>
         {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}
         {tab === 'Zauber' && <Zauber s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
@@ -296,7 +317,11 @@ export default function App() {
         {tab === 'Begleiter' && <BegleiterTab s={s} setS={upd} edit={edit} />}
         {tab === 'Würfler' && <Wuerfler s={s} />}
         {tab === 'Regeln' && <Regeln regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} heldName={s?.held.name ?? null} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} gEintraege={gEintraege} gSync={gSync} regelnAlle={regelnAlle} />}
+        </Fragment>
       </main>
+      <div role="status" aria-live="polite">{toast && <div className="toast"><span>{toast.text}</span>
+        {kannZurueck(s, toast.id) && <button onClick={() => { const id = toast.id; upd(x => zuruecknehmenId(x, id)); setToast(null) }}>Rückgängig</button>}
+        <button aria-label="Hinweis schließen" onClick={() => setToast(null)}>×</button></div>}</div>
     </>
   )
 }

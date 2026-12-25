@@ -57,7 +57,7 @@ export default function BegleiterTab({ s, setS }: P) {
         </div>
 
         <div className="card"><h2>Werte</h2>
-          <div style={{ overflowX: 'auto' }}>
+          <div className="tw">
             <table><thead><tr><th>Wert</th><th className="n">Start</th><th className="n">Max</th><th className="n" title="Steigerung bei Verbindung">Anheben</th><th className="n">AP</th><th className="n" title="mit Vertrauten-AP hinzugekauft">Zukauf</th><th className="n">AP</th><th className="n">Gesamt</th><th>Hinweis</th></tr></thead><tbody>
               {V_WERTE.map(w => {
                 const b = startwert(art, w)
@@ -82,7 +82,7 @@ export default function BegleiterTab({ s, setS }: P) {
 
         <div className="card"><h2>Vertrautenmagie</h2>
           <p>Ritualkenntnis: <b>{ritualkenntnis(v)}</b> <label>Zukauf <input type="number" min={0} style={{ width: 56 }} value={v.rkZukauf || ''} disabled={!edit} onChange={e => upd({ rkZukauf: zahl(e.target.value) || undefined })} /></label> <small className="mut">(Excel rechnet dafür keine Kosten)</small></p>
-          <div style={{ overflowX: 'auto' }}><table><thead><tr><th title="bei der Generierung vorhanden (kostenlos)">Gen.</th><th title="mit Vertrauten-AP gekauft">Gekauft</th><th>Ritual</th><th>Probe</th><th>Mod.</th><th>Dauer</th><th>Kosten</th><th className="n">AP</th></tr></thead><tbody>
+          <div className="tw"><table><thead><tr><th title="bei der Generierung vorhanden (kostenlos)">Gen.</th><th title="mit Vertrauten-AP gekauft">Gekauft</th><th>Ritual</th><th>Probe</th><th>Mod.</th><th>Dauer</th><th>Kosten</th><th className="n">AP</th></tr></thead><tbody>
             {VERTRAUTEN_RITUALE.map(r => {
               const auto = ritualGratis({ ...v, gratis: [] }, r.name), gen = auto || !!v.gratis?.includes(r.name), gekauft = v.rituale.includes(r.name)
               return <tr key={r.name}>
@@ -109,7 +109,7 @@ export default function BegleiterTab({ s, setS }: P) {
               <label>Art <Sel value={b.art} disabled={!edit} onChange={e => aendere({ art: e.target.value })}><option value="">– wählen –</option>{BEGLEITER_ARTEN.map(n => <option key={n} value={n}>{n}</option>)}</Sel></label>
               <button disabled={!edit} onClick={() => setBegleiter(begleiter.filter((_, j) => j !== i))}>Entfernen</button>
             </div>
-            {z && <div style={{ overflowX: 'auto' }}><table><thead><tr>{BEGLEITER_SPALTEN.slice(1).map(c => <th key={c}>{c}</th>)}</tr></thead><tbody><tr>{z.slice(1).map((x, k) => <td key={k}>{x}</td>)}</tr></tbody></table></div>}
+            {z && <div className="tw"><table><thead><tr>{BEGLEITER_SPALTEN.slice(1).map(c => <th key={c}>{c}</th>)}</tr></thead><tbody><tr>{z.slice(1).map((x, k) => <td key={k}>{x}</td>)}</tr></tbody></table></div>}
             <input style={{ width: '100%' }} placeholder="Notizen" value={b.notizen ?? ''} disabled={!edit} onChange={e => aendere({ notizen: e.target.value })} />
           </div>
         })}
