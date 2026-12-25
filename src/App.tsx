@@ -22,6 +22,7 @@ import { ladeRegeldaten, neuesteVersion, regelnLaden, regelnSpeichern, korrektur
 import { istKorrekturen, zusammenfuehren, type Korrekturen } from './lib/korrekturen'
 import { gruppeZuKorrekturen, holeEintraege, kombiniere, ladeZugang, speichereZugang, type GEintrag, type Gruppe, type Zugang } from './lib/teilen'
 import Sel from './tabs/Sel'
+import Designwahl from './tabs/Designwahl'
 import SicherungKarte from './tabs/SicherungKarte'
 import { useOnlineSicherung } from './tabs/useOnlineSicherung'
 import { holeSicherung, pruefsumme, speichereBasis, speichereHash, zielVon } from './lib/sicherung'
@@ -265,6 +266,7 @@ export default function App() {
         {input}
         {fehler && <p className="bad">{fehler}</p>}
       </div>
+      <Designwahl />
     </main>
   )
   return (
@@ -318,6 +320,7 @@ export default function App() {
         {tab === 'Würfler' && <Wuerfler s={s} />}
         {tab === 'Regeln' && <Regeln regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} heldName={s?.held.name ?? null} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} gEintraege={gEintraege} gSync={gSync} regelnAlle={regelnAlle} />}
         </Fragment>
+        <Designwahl />
       </main>
       <div role="status" aria-live="polite">{toast && <div className="toast"><span>{toast.text}</span>
         {kannZurueck(s, toast.id) && <button onClick={() => { const id = toast.id; upd(x => zuruecknehmenId(x, id)); setToast(null) }}>Rückgängig</button>}

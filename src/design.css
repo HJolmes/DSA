@@ -1,0 +1,50 @@
+/* Design „Aventurien“: Pergament, Leder, Gold und Siegelrot. Eigene Gestaltung, keine Grafiken oder Logos aus den Büchern. */
+:root[data-design=dsa]{
+  --bg:#dcc797;--fg:#2a1a0e;--card:#f5e9cb;--acc:#7b1a14;--mut:#5a4529;--line:#b0905a;--ok:#2b5a22;--bad:#981b14;
+  --feld:#fbf3dd;--gold:#a8802f;--titel:'Grenze Gotisch Variable',Georgia,serif;
+  --korn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .05' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .23 0 0 0 0 .08 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){:root[data-design=dsa]{--bg:#140d08;--fg:#ecdcb8;--card:#261a10;--acc:#dcb05c;--mut:#bca57c;--line:#5e4625;--ok:#93c47d;--bad:#f0897c;--feld:#1a110a;--gold:#c0923f}
+:root[data-design=dsa] body{background:linear-gradient(#140d08c0,#140d08c0),var(--korn),var(--bg);background-attachment:fixed}}
+[data-design=dsa] body{font:17px/1.4 'Alegreya Variable',Georgia,serif;background:var(--korn),var(--bg);background-attachment:fixed}
+/* Kopf: Ledereinband mit Goldkante */
+[data-design=dsa] header{--bg:#24110a;--fg:#f3e3bd;--card:#43231580;--acc:#efc46c;--mut:#d6bf90;--line:#8a6630;--feld:#24110a;
+  color:var(--fg);background:var(--korn),linear-gradient(#4a2618,#2c150c);border-bottom:3px double #c0923f;box-shadow:0 3px 12px #0006}
+[data-design=dsa] header .sel-liste{background:#36190f}
+[data-design=dsa] header button.on:not(nav *){background:#efc46c;color:#2c150c}
+[data-design=dsa] header h1{font:600 29px/1 var(--titel)}
+[data-design=dsa] nav button{font:500 21px/1.1 var(--titel)}
+/* Karten: Pergamentbogen mit doppeltem Rahmen und Eckbeschlägen */
+[data-design=dsa] .card{border:1px solid var(--gold);border-radius:3px;padding:16px;
+  background:conic-gradient(var(--gold) 0 0) 3px 3px/6px 6px no-repeat,conic-gradient(var(--gold) 0 0) calc(100% - 3px) 3px/6px 6px no-repeat,conic-gradient(var(--gold) 0 0) 3px calc(100% - 3px)/6px 6px no-repeat,conic-gradient(var(--gold) 0 0) calc(100% - 3px) calc(100% - 3px)/6px 6px no-repeat,var(--card);
+  box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 6px color-mix(in srgb,var(--gold) 55%,transparent),0 2px 8px #0003}
+[data-design=dsa] .card .card{box-shadow:none;background:var(--card)}
+[data-design=dsa] .card h2,[data-design=dsa] .abschnitt{font:600 25px/1.1 var(--titel);letter-spacing:.01em;text-transform:none}
+[data-design=dsa] .abschnitt{font-size:30px;color:var(--fg)}
+[data-design=dsa] .card>h2{padding-bottom:7px;margin-bottom:10px;
+  background:linear-gradient(90deg,var(--acc),var(--gold) 45%,transparent) 0 100%/100% 2px no-repeat}
+[data-design=dsa] .card h3,[data-design=dsa] .tour-karte h3{font:600 22px/1.15 var(--titel);color:var(--acc)}
+[data-design=dsa] details.card>summary{margin:-16px;padding:16px}
+[data-design=dsa] .sicherung,[data-design=dsa] .hinweis{padding:10px 16px}
+[data-design=dsa] .hinweis{border-left-width:1px}
+/* Ziffern auf Zeilenhöhe: die Mediävalziffer 0 sähe wie ein „o“ aus */
+[data-design=dsa] body,[data-design=dsa] :is(td.n,th.n,input,button){font-variant-numeric:lining-nums tabular-nums}
+[data-design=dsa] .sel>span{font-family:system-ui,sans-serif}
+[data-design=dsa] th{font-size:14px;font-style:italic}
+[data-design=dsa] .big{font-size:22px}
+/* Bedienelemente */
+[data-design=dsa] button{border-radius:4px}
+[data-design=dsa] main button,[data-design=dsa] .tour-karte button{background:linear-gradient(var(--feld),var(--card));border-color:var(--line);box-shadow:0 1px 1px #0002}
+[data-design=dsa] main button.on,[data-design=dsa] .tour-karte button.on{background:linear-gradient(#93261d,#6b130e);color:#fbeecb;border-color:#4c0c08}
+[data-design=dsa] .chips button{border-radius:4px}
+[data-design=dsa] input,[data-design=dsa] textarea{background:var(--feld);border-radius:3px}
+[data-design=dsa] .pill{border-radius:3px;border-color:var(--gold);font-size:15px}
+[data-design=dsa] .balken{height:11px;border:1px solid var(--gold);border-radius:2px;background:var(--feld)}
+[data-design=dsa] .balken span{border-radius:0}
+/* Würfel als Sechseck, Umriss eines W20 */
+[data-design=dsa] .dice{border:0;border-radius:0;padding:9px 14px;color:#fff;background:#981b14;clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%)}
+[data-design=dsa] .dice.ok{background:#2b5a22}[data-design=dsa] .dice .mut{color:#fff}
+[data-design=dsa] .tour-karte{border:2px solid var(--gold);border-radius:4px}
+[data-design=dsa] .start h2{font-size:42px}
+.designwahl{justify-content:center;margin-top:20px}
+@media (max-width:900px){[data-design=dsa] .card{padding:14px 12px}[data-design=dsa] details.card>summary{margin:-14px -12px;padding:14px 12px}[data-design=dsa] .karten .big{font-size:19px}[data-design=dsa] .karten td[data-l]::before{font-size:14px}}
+@media (max-width:600px){[data-design=dsa] header h1{font-size:25px;line-height:1.2}[data-design=dsa] .start h2{font-size:34px}}

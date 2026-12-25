@@ -13,6 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/alegreya": "^6.0.0",
+    "@fontsource-variable/grenze-gotisch": "^6.0.0",
     "@tesseract.js-data/deu": "^1.0.0",
     "fflate": "^0.8.3",
     "react": "^18.3.1",
