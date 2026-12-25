@@ -1,4 +1,4 @@
-import type { Attr, Held, SktCol } from './types'
+import type { Attr, Held, SktCol, Spielstand } from './types'
 import { SKT_COLS, SKT_TABELLE } from './skt'
 
 const rnd = (x: number) => Math.round(x + 1e-9)
@@ -29,11 +29,14 @@ export function abgeleitet(h: Held): Abgeleitet {
     const x = h.abgeleitet[k]
     return typeof x === 'object' ? x.mod : 0
   }
+  // Von der App angelegte Helden hatten früher fest „4“ (Startwert bei KO 8): dort wird die Wundschwelle berechnet
+  const w = h.abgeleitet.Wundschwelle, leer = (k: string) => { const x = h.abgeleitet[k]; return typeof x === 'object' && x.bogen === 0 }
+  const fest = typeof w === 'number' && !(w === 4 && leer('LeP') && leer('AuP')) ? w : null
   const z = h.zukauf ?? { LeP: 0, AuP: 0, AsP: 0, MR: 0 }
   return {
     LeP: b.LeP + m('LeP') + z.LeP, AuP: b.AuP + m('AuP') + z.AuP, AsP: b.AsP + m('AsP') + z.AsP, MR: b.MR + m('MR') + z.MR,
     INI: b.INI + m('INI'), ATB: b.ATB + m('AT'), PAB: b.PAB + m('PA'), FKB: b.FKB + m('FK'),
-    Wundschwelle: typeof h.abgeleitet.Wundschwelle === 'number' ? h.abgeleitet.Wundschwelle : b.Wundschwelle,
+    Wundschwelle: fest ?? b.Wundschwelle + m('Wundschwelle'),
   }
 }
 
@@ -99,5 +102,19 @@ export function probe(eigenschaften: number[], taw: number, erschwernis = 0, wue
 export function eigenschaftMax(e: { gen: number; mod: number }): number {
   return Math.ceil(1.5 * (e.gen + e.mod))
 }
+/** Eigenschaft im Bearbeiten-Modus setzen. Bei einem selbst angelegten, noch nicht gesteigerten Wert ist das der Startwert: „Gen.“ zieht mit
+ *  (sonst bliebe das Maximum bei 12). Volle LeP/AuP bleiben voll. */
+export function setzeEigenschaft(s: Spielstand, k: Attr, v: number): Spielstand {
+  const e = s.held.eigenschaften[k]
+  const start = !s.held.apGesamt && e.aktuell === e.gen + e.mod && !s.log.some(l => l.art === 'eigenschaft' && l.name === k)
+  return mitVollemZustand(s, { ...s.held, eigenschaften: { ...s.held.eigenschaften, [k]: { ...e, aktuell: v, gen: start ? v - e.mod : e.gen } } })
+}
+/** Neue Werte übernehmen; waren LeP/AuP voll, bleiben sie es. */
+export function mitVollemZustand(s: Spielstand, held: Held): Spielstand {
+  const a = abgeleitet(s.held), n = abgeleitet(held), st = s.status
+  return { ...s, held, status: { ...st, lep: st.lep === a.LeP ? n.LeP : st.lep, aup: st.aup === a.AuP ? n.AuP : st.aup } }
+}
+/** Punkte ändern: nie unter 0, Zugewinn höchstens bis zum Maximum. */
+export const aendereZustand = (wert: number, d: number, max: number): number => (d > 0 ? Math.max(wert, Math.min(max, wert + d)) : Math.max(0, wert + d))
 /** Eigenschaften werden immer in Spalte H gesteigert (Zeile = neuer Wert). */
 export const EIGENSCHAFT_SKT: SktCol = 'H'

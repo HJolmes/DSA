@@ -8,6 +8,9 @@ export function spaltenText(zeilen: Zeile[]): string {
   if (!alle.length) return ''
   const von = Math.min(...alle.map(w => w.x0)), bis = Math.max(...alle.map(w => w.x1)), breite = bis - von
   const mitte0 = von + breite * 0.3, mitte1 = von + breite * 0.7, minLuecke = breite * 0.03
+  // Eine Spaltenlücke ist deutlich breiter als ein normaler Wortabstand (sonst werden schmale Texte mitten im Satz geteilt)
+  const abst = zeilen.flatMap(z => { const w = [...z.woerter].filter(x => x.text.trim()).sort((a, b) => a.x0 - b.x0); return w.slice(1).map((x, i) => x.x0 - w[i].x1) }).filter(x => x > 0).sort((a, b) => a - b)
+  const wortAbstand = abst[Math.floor((abst.length - 1) / 2)] ?? 0
   const links: string[] = [], rechts: string[] = []
   const sort = [...zeilen].sort((a, b) => a.y - b.y)
   for (const z of sort) {
@@ -16,7 +19,7 @@ export function spaltenText(zeilen: Zeile[]): string {
     let teil = -1, best = 0
     for (let i = 0; i + 1 < w.length; i++) {
       const luecke = w[i + 1].x0 - w[i].x1, m = (w[i].x1 + w[i + 1].x0) / 2
-      if (luecke >= minLuecke && m >= mitte0 && m <= mitte1 && luecke > best) { best = luecke; teil = i }
+      if (luecke >= Math.max(minLuecke, wortAbstand * (w[i].text.endsWith(':') ? 4 : 2)) && m >= mitte0 && m <= mitte1 && luecke > best) { best = luecke; teil = i }
     }
     // senkrechter Strich zwischen den Spalten, den die Erkennung als Wort liest
     const strich = w.findIndex((x, i) => /^[|!Il]$/.test(x.text) && i > 0 && i < w.length - 1 && (x.x0 + x.x1) / 2 >= mitte0 && (x.x0 + x.x1) / 2 <= mitte1)

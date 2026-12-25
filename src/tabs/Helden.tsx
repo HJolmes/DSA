@@ -14,7 +14,7 @@ export default function Helden({ helden, aktiv, st, onOeffnen, onDuplizieren, on
   useEffect(() => { setDaten(Object.fromEntries(helden.map(h => [h.id, ladeHeld(st, h.id)]))) }, [helden, st])
   return (
     <div className="card"><h2>Helden ({helden.length})</h2>
-      <table><thead><tr><th>Name</th><th>Profession</th><th className="n">AP frei</th><th className="n">Eingesetzt</th><th /></tr></thead><tbody>
+      <div className="tw"><table><thead><tr><th>Name</th><th>Profession</th><th className="n">AP frei</th><th className="n">Eingesetzt</th><th /></tr></thead><tbody>
         {helden.map(h => { const s = daten[h.id]; return (
           <tr key={h.id}>
             <td>{h.id === aktiv ? <b>▶ {h.name}</b> : h.name}</td>
@@ -24,7 +24,7 @@ export default function Helden({ helden, aktiv, st, onOeffnen, onDuplizieren, on
               <button disabled={!s} onClick={() => s && herunterladen(s)}>Export</button>{' '}
               <button onClick={() => { if (confirm(`„${h.name}“ aus diesem Browser entfernen? Vorher exportieren!`)) onLoeschen(h.id) }}>Löschen</button></td>
           </tr>) })}
-      </tbody></table>
+      </tbody></table></div>
       <div className="row" style={{ marginTop: 8 }}>
         <b>Held hinzufügen:</b>
         <button onClick={onExcel}>Excel-Heldenblatt (.xlsx)</button>

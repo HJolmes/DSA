@@ -176,10 +176,10 @@ export default function Teilen({ heldName, gruppe, setGruppe, zugang, setZugang,
       </div>
       {formKarte}
       {!!sortiert.length && <div className="card"><h2>Geteilte Einträge</h2>
-        <table><thead><tr><th>Typ</th><th>Name</th><th>Von</th><th>Geändert</th><th></th></tr></thead><tbody>
+        <div className="tw"><table><thead><tr><th>Typ</th><th>Name</th><th>Von</th><th>Geändert</th><th></th></tr></thead><tbody>
           {sortiert.map(e => <tr key={e.id}><td className="mut">{e.typ === 'zauber' ? 'Zauber' : 'SF'}</td><td>{(e.daten as { name: string }).name}{korr && (korr.zauber.some(z => z.name.toLowerCase() === (e.daten as { name: string }).name.toLowerCase()) || korr.sf?.some(z => z.name.toLowerCase() === (e.daten as { name: string }).name.toLowerCase())) && <span className="pill" title="Deine eigene Korrektur hat Vorrang">eigene Datei gewinnt</span>}</td><td className="mut">{e.von}</td><td className="mut">{zeit(e.geaendert)}</td>
             <td><button onClick={() => bearbeiten(e)}>Bearbeiten</button>{zugang.admin && <button onClick={async () => { if (confirm(`„${(e.daten as { name: string }).name}“ für ALLE löschen?`)) { const x = await loescheEintrag(zugang, code, e.id); setMsg(x ?? `Gelöscht. ${await sync(zugang, code)}`) } }}>Löschen</button>}</td></tr>)}
-        </tbody></table>
+        </tbody></table></div>
         <details><summary className="mut">Verlauf (frühere Fassungen)</summary>
           {sortiert.filter(e => e.verlauf.length).map(e => <p key={e.id}><b>{(e.daten as { name: string }).name}</b>: {e.verlauf.map((v, i) => <span key={i}><button onClick={() => bearbeiten({ typ: e.typ, daten: v.daten })}>{v.von}, {zeit(v.geaendert)}</button> </span>)}</p>)}
           {!sortiert.some(e => e.verlauf.length) && <p className="mut">Noch keine früheren Fassungen.</p>}

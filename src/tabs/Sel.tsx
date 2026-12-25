@@ -2,7 +2,7 @@ import { Children, isValidElement, useEffect, useMemo, useRef, useState, type CS
 
 interface Opt { value: string; label: string }
 const text = (n: ReactNode): string => (n == null || typeof n === 'boolean' ? '' : Array.isArray(n) ? n.map(text).join('') : isValidElement(n) ? text((n.props as { children?: ReactNode }).children) : String(n))
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss')
+export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss')
 /** `<option>`-Kinder (auch aus map/Fragmenten) in eine Liste umwandeln. */
 function optionen(kinder: ReactNode): Opt[] {
   const l: Opt[] = []

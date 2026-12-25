@@ -24,7 +24,7 @@ Beim ersten Start gibt es drei Wege:
 2. **Neuen Helden anlegen**: leerer Bogen, per *Bearbeiten* befüllen.
 3. **JSON laden**: Export eines früheren Stands.
 
-Alle Daten bleiben im Browser (localStorage, automatisch). Zusätzlich zeigt die Leiste „Gesichert/Nicht gesichert“ gegenüber dem letzten Export. In Chrome/Edge am PC kann eine **Auto-Sicherung in Datei** verbunden werden (z. B. in einem OneDrive-Ordner): jede Änderung wird dann nach kurzer Pause dorthin geschrieben. Nach einem Neustart des Browsers muss die Datei einmal per Klick wieder verbunden werden. Heldendaten gehören nicht ins Repository (`private/` ist in `.gitignore`). Die Berechtigung für die Sicherungsdatei verfällt je nach Browser beim Beenden der App; dann steht „Datei-Sicherung pausiert“ und das nächste Tippen verbindet sie automatisch wieder (der Browser kann dabei nachfragen). Schlägt das Schreiben aus anderem Grund fehl, steht der Grund unter der Sicherungsleiste, und der nächste Versuch folgt bei der nächsten Änderung.
+Alle Daten bleiben im Browser (localStorage, automatisch). Zusätzlich zeigt die Leiste, ob es vom aktuellen Stand eine Sicherungskopie gibt (Export, Datei oder online). In Chrome/Edge am PC kann eine **Auto-Sicherung in Datei** verbunden werden (z. B. in einem OneDrive-Ordner): jede Änderung wird dann nach kurzer Pause dorthin geschrieben. Nach einem Neustart des Browsers muss die Datei einmal per Klick wieder verbunden werden. Heldendaten gehören nicht ins Repository (`private/` ist in `.gitignore`). Die Berechtigung für die Sicherungsdatei verfällt je nach Browser beim Beenden der App; dann steht „Datei-Sicherung pausiert“ und das nächste Tippen verbindet sie automatisch wieder (der Browser kann dabei nachfragen). Schlägt das Schreiben aus anderem Grund fehl, steht der Grund unter der Sicherungsleiste, und der nächste Versuch folgt bei der nächsten Änderung.
 
 - **Auswahlfelder mit Eingabe:** Jedes Auswahlfeld ist durchsuchbar (Teiltreffer, ohne Groß-/Kleinschreibung und Umlaute; Pfeiltasten, Enter, Esc). In *Steigern* filtert ein Suchfeld alle Talente, Zauber und Kampftalente; geplante Ziele bleiben im Plan, auch wenn ihre Zeile ausgeblendet ist. Eingabefelder und Listen sind im dunklen Modus lesbar.
 
@@ -53,9 +53,10 @@ HELDENBLATT=/pfad/zum/Heldenblatt.xlsx npm test
 ## Funktionen
 
 - **Bogen**: Person, Eigenschaften, LeP/AuP/AsP/Wunden-Tracker, abgeleitete Werte, Vor-/Nachteile, SF, Sprachen, Besitz
-- **Talente / Zauber / Kampf**: Steigern mit AP-Kosten laut Steigerungstabelle (Spalten A+ bis H), Maximalwert = höchste Eigenschaft der Probe + 3 (Begabung +5 nicht abgebildet), Undo der letzten Steigerung
+- **Talente / Zauber / Kampf**: Steigern mit AP-Kosten laut Steigerungstabelle (Spalten A+ bis H), Maximalwert = höchste Eigenschaft der Probe + 3 (Begabung +5); nach jeder Buchung erscheint kurz ein Hinweis mit „Rückgängig“
 - **Kampf**: eff. BE (Rüstung − Rüstungsgewöhnung), INI, AT/PA je Waffe, AT/PA-Verteilung je Kampftalent
-- **Bearbeiten-Modus**: Eigenschaften, Modifikatoren, TaW/ZfW, Talente/Zauber/Waffen/SF hinzufügen und entfernen (ohne AP-Kosten)
+- **Bearbeiten-Modus**: Eigenschaften, Modifikatoren, TaW/ZfW, Talente/Zauber/Waffen/SF hinzufügen und entfernen (ohne AP-Kosten). Bei einem selbst angelegten Helden zieht der Startwert („Gen.“) beim Eintragen der Eigenschaft mit; „Gen.“ und „Mod“ lassen sich auch einzeln ändern
+- **Handy**: Tabellenzeilen erscheinen als Karten, die Reiter sind eine wischbare Leiste
 - **Würfler**: 3W20-Proben (TaP*, Doppel-/Dreifach-1/20, negative eff. TaW senkt Eigenschaften), Talent- und Zauberproben per 🎲
 
 ## Datenformat

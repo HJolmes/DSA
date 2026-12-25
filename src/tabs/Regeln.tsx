@@ -51,13 +51,13 @@ export default function Regeln({ korr, setKorr, regeln, status, laden, entfernen
       {regeln && <div className="card"><h2>Nachschlagen</h2>
         <input style={{ width: '100%' }} placeholder="Zauber oder SF suchen …" value={q} onChange={e => setQ(e.target.value)} />
         <h3>Zauber</h3>
-        <table><thead><tr><th>Zauber</th><th>Probe</th><th>Kompl.</th><th>Kosten</th><th>Quelle</th></tr></thead><tbody>
+        <div className="tw"><table><thead><tr><th>Zauber</th><th>Probe</th><th>Kompl.</th><th>Kosten</th><th>Quelle</th></tr></thead><tbody>
           {z.map(x => <tr key={x.name}><td>{x.name}</td><td className="mut">{x.probe.join('/')}</td><td>{x.komplexitaet}</td><td className="mut">{x.kosten}</td><td className="mut">{x.quelle}</td></tr>)}
-        </tbody></table>
+        </tbody></table></div>
         <h3>Sonderfertigkeiten</h3>
-        <table><thead><tr><th>SF</th><th>Kosten</th><th>Voraussetzungen</th></tr></thead><tbody>
+        <div className="tw"><table><thead><tr><th>SF</th><th>Kosten</th><th>Voraussetzungen</th></tr></thead><tbody>
           {sf.map(x => <tr key={x.name}><td>{x.name}</td><td className="mut">{x.kosten}</td><td className="mut">{x.voraussetzungen}</td></tr>)}
-        </tbody></table>
+        </tbody></table></div>
         <p className="mut">Gezeigt werden bis zu 40 Treffer.</p></div>}
     </>
   )
