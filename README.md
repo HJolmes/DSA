@@ -60,7 +60,7 @@ HELDENBLATT=/pfad/zum/Heldenblatt.xlsx npm test
 - **Talente / Zauber / Kampf**: Steigern mit AP-Kosten laut Steigerungstabelle (Spalten A+ bis H), Maximalwert = höchste Eigenschaft der Probe + 3 (Begabung +5); nach jeder Buchung erscheint kurz ein Hinweis mit „Rückgängig“
 - **Kampf**: eff. BE (Rüstung − Rüstungsgewöhnung), INI, AT/PA je Waffe, AT/PA-Verteilung je Kampftalent
 - **Bearbeiten-Modus**: Eigenschaften, Modifikatoren, TaW/ZfW, Talente/Zauber/Waffen/SF hinzufügen und entfernen (ohne AP-Kosten). Bei einem selbst angelegten Helden zieht der Startwert („Gen.“) beim Eintragen der Eigenschaft mit; „Gen.“ und „Mod“ lassen sich auch einzeln ändern
-- **Handy**: Tabellenzeilen erscheinen als Karten, die Reiter sind eine wischbare Leiste
+- **Handy**: jede Zeile zeigt nur Name, Hauptwert und Würfel; Antippen klappt die übrigen Werte auf. Karten lassen sich einklappen (wird gemerkt), „Menü“ enthält Helden, Bearbeiten, Export und Tour
 - **Würfler**: 3W20-Proben (TaP*, Doppel-/Dreifach-1/20, negative eff. TaW senkt Eigenschaften), Talent- und Zauberproben per 🎲
 
 ## Datenformat

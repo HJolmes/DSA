@@ -33,7 +33,7 @@
 [data-design=dsa] .big{font-size:22px}
 /* Bedienelemente */
 [data-design=dsa] button{border-radius:4px}
-[data-design=dsa] main button,[data-design=dsa] .tour-karte button{background:linear-gradient(var(--feld),var(--card));border-color:var(--line);box-shadow:0 1px 1px #0002}
+[data-design=dsa] main button:where(:not(.klapp):not(.klappkarte>h2 button)),[data-design=dsa] .tour-karte button{background:linear-gradient(var(--feld),var(--card));border-color:var(--line);box-shadow:0 1px 1px #0002}
 [data-design=dsa] main button.on,[data-design=dsa] .tour-karte button.on{background:linear-gradient(#93261d,#6b130e);color:#fbeecb;border-color:#4c0c08}
 [data-design=dsa] .chips button{border-radius:4px}
 [data-design=dsa] input,[data-design=dsa] textarea{background:var(--feld);border-radius:3px}
@@ -42,6 +42,8 @@
 [data-design=dsa] .balken span{border-radius:0}
 /* Würfel als Sechseck, Umriss eines W20 */
 [data-design=dsa] .dice{border:0;border-radius:0;padding:9px 14px;color:#fff;background:#981b14;clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%)}
+[data-design=dsa] .wurf .dice{padding:12px 8px;min-width:52px}
+[data-design=dsa] .klappkarte{padding-top:10px}[data-design=dsa] .klappkarte.zu{padding-bottom:10px}[data-design=dsa] .klappkarte.zu>h2{background:none;padding:0;margin:0}[data-design=dsa] .klappkarte>h2 small{font:400 15px/1.2 'Alegreya Variable',Georgia,serif}
 [data-design=dsa] .dice.ok{background:#2b5a22}[data-design=dsa] .dice .mut{color:#fff}
 [data-design=dsa] .tour-karte{border:2px solid var(--gold);border-radius:4px}
 [data-design=dsa] .start h2{font-size:42px}

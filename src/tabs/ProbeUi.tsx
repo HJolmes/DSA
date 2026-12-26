@@ -14,15 +14,15 @@ export function Werte({ h, probe, ersatz }: { h: Held; probe: string[]; ersatz?:
     <span key={i} title={ATTR_NAMES[x.name as Attr] ?? ''} style={{ marginRight: 8, whiteSpace: 'nowrap' }}>{x.name} <b>{x.wert ?? '?'}</b></span>))}</span>
 }
 
-/** Würfelergebnis direkt unter dem Wurf: jeder W20 gegen den Eigenschaftswert. */
-export function ProbeInline({ r, titel, onClose }: { r: ProbeErgebnis; titel: string; onClose: () => void }) {
-  return (
-    <div className="inline">
-      <b>{titel}</b>{' '}
-      {r.wuerfe.map((d, i) => <span key={i} className={'dice ' + (d > r.werte[i] ? 'bad' : 'ok')}>{d}<small className="mut"> / {r.werte[i]}</small></span>)}
-      <span className={r.erfolg ? 'ok' : 'bad'}><b> {r.erfolg ? `gelungen, TaP* ${r.tapStern}` : 'misslungen'}</b>{r.kritisch && <> – {r.kritisch}</>}</span>
-      <span className="mut"> · Wert {r.effTaw}, Überschuss {r.verbraucht}</span>{' '}
-      <button onClick={onClose}>×</button>
-    </div>
-  )
+/** Drei Würfel nebeneinander, immer in einer Zeile: Eigenschaft, Wurf, Zielwert. */
+export function Wurf({ r, namen }: { r: ProbeErgebnis; namen: string[] }) {
+  return <div className="wurf">{r.wuerfe.map((d, i) => <div key={i} className="wurf-feld"><small className="mut">{namen[i]}</small>
+    <span className={'dice ' + (d > r.werte[i] ? 'bad' : 'ok')}><b>{d}</b></span><small className="mut">max. {r.werte[i]}</small></div>)}</div>
+}
+export const Ausgang = ({ r }: { r: ProbeErgebnis }) => <div className="ausgang"><b className={r.erfolg ? 'ok' : 'bad'}>{r.erfolg ? `Gelungen · TaP* ${r.tapStern}` : 'Misslungen'}</b>
+  {r.kritisch && <div>{r.kritisch}</div>}<small className="mut">Eff. Wert {String(r.effTaw).replace('-', '−')} · über den Werten: {r.verbraucht}</small></div>
+
+/** Würfelergebnis direkt unter dem Wurf. */
+export function ProbeInline({ r, titel, namen, onClose }: { r: ProbeErgebnis; titel: string; namen: string[]; onClose: () => void }) {
+  return <div className="inline probe" role="status"><b className="probe-titel">{titel}</b><Wurf r={r} namen={namen} /><Ausgang r={r} /><button aria-label="Ergebnis schließen" onClick={onClose}>×</button></div>
 }
