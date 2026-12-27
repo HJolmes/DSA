@@ -1,12 +1,12 @@
 import { ATTR_NAMES, type Attr, type Held } from '../lib/types'
-import { normProbe, type ProbeErgebnis } from '../lib/calc'
+import { eig, normProbe, type ProbeErgebnis } from '../lib/calc'
 
 /** Eigenschaftswerte einer Probe, live aus dem Helden: „MU 14 · KL 15 · FF 12“. Unbekannte Einträge (EIGENSCHAFT) zeigen den gewählten Ersatz. */
 export function wertListe(h: Held, probe: string[], ersatz?: Attr): { name: string; wert: number | null }[] {
   return probe.map(raw => {
     const p = normProbe(raw)
     const a = (p in h.eigenschaften ? p : ersatz) as Attr | undefined
-    return { name: p in h.eigenschaften ? p : (ersatz ?? p), wert: a ? h.eigenschaften[a].aktuell : null }
+    return { name: p in h.eigenschaften ? p : (ersatz ?? p), wert: a ? eig(h, a) : null }
   })
 }
 export function Werte({ h, probe, ersatz }: { h: Held; probe: string[]; ersatz?: Attr }) {

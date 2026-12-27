@@ -1,7 +1,8 @@
 import { Fragment, useState } from 'react'
 import { SKT_COLS } from '../lib/skt'
 import { type Talent } from '../lib/types'
-import { beAbzug, maxWert, probe as wuerfle, type ProbeErgebnis } from '../lib/calc'
+import { HeldAnp } from './Anp'
+import { beAbzug, effBe, eig, maxWert, wert, probe as wuerfle, type ProbeErgebnis } from '../lib/calc'
 import { plan, steigereEins, zuruecknehmenLetzte } from '../lib/steigerung'
 import { STANDARD_TALENTE } from '../lib/standard'
 import { patch, type P } from './props'
@@ -14,7 +15,7 @@ const GRUPPEN: Record<string, string> = { Körperlich: 'Körperliche Talente', G
 export default function Talente({ s, setS, edit }: P) {
   const h = s.held
   const [erg, setErg] = useState<{ t: string; r: ProbeErgebnis } | null>(null)
-  const [be, setBe] = useState(Math.max(0, h.ruestung.be - h.ruestung.gewoehnung))
+  const [be, setBe] = useState(effBe(h))
   const [mod, setMod] = useState(0)
   const kl = useKlapp(), schmal = useSchmal()
   const [suche, setSuche] = useState('')
@@ -22,8 +23,8 @@ export default function Talente({ s, setS, edit }: P) {
   const sichtbar = h.talente.filter(t => !sq || norm(t.name).includes(sq))
   const gruppen = [...new Set(sichtbar.map(t => t.group))]
   const w = (t: Talent) => {
-    const werte = t.probe.map(a => h.eigenschaften[a].aktuell)
-    setErg({ t: t.name, r: wuerfle(werte, t.taw - beAbzug(t.be, be), mod) })
+    const werte = t.probe.map(a => eig(h, a))
+    setErg({ t: t.name, r: wuerfle(werte, wert(h, 'T:' + t.name, t.taw) - beAbzug(t.be, be), mod) })
   }
   return (
     <>
@@ -41,13 +42,13 @@ export default function Talente({ s, setS, edit }: P) {
             {sichtbar.filter(t => t.group === g).map(t => {
               const pl = plan(s, 'talent', t.name, t.taw + 1)
               const max = pl.info?.max ?? maxWert(h, t.probe), kost = pl.fehler ? null : pl.summe
-              const eff = t.taw - beAbzug(t.be, be)
+              const taw = wert(h, 'T:' + t.name, t.taw), eff = taw - beAbzug(t.be, be)
               return (
                 <Fragment key={t.name}>
                 <tr {...kl.zeile(t.name)}>
                   <td className="titel">{kl.titel(t.name, t.name)}</td><td data-l="Probe"><Werte h={h} probe={t.probe} /></td><td className="mut" data-l="eBE">{t.be ?? ''}</td>
                   <td data-l="SKT">{t.skt ? <span title={pl.schritte[0]?.teile?.join(' · ') ?? ''}>{pl.schritte[0]?.spalte ?? t.skt}{pl.info?.begabt && ' ★'}{pl.info?.unfaehig && ' ✗'}</span> : <Sel value="" onChange={e => setS(x => ({ ...x, held: { ...x.held, talente: x.held.talente.map(y => y.name === t.name ? { ...y, skt: e.target.value as Talent['skt'] } : y) } }))}><option value="">?</option>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</Sel>}</td>
-                  <td className="n big kern" data-l="TaW">{edit ? <input type="number" value={t.taw} onChange={e => patch(setS, { talente: h.talente.map(y => y.name === t.name ? { ...y, taw: Number(e.target.value) } : y) })} /> : t.taw}{eff !== t.taw && <small className="mut" title="TaW minus Behinderung"> (eff. {String(eff).replace('-', '−')})</small>}</td><td className="n mut" data-l="Max">{max}</td><td className="n nurpc" data-l="AP">{kost ?? '–'}</td>
+                  <td className="n big kern" data-l="TaW">{edit ? <input type="number" value={t.taw} onChange={e => patch(setS, { talente: h.talente.map(y => y.name === t.name ? { ...y, taw: Number(e.target.value) } : y) })} /> : null}<HeldAnp s={s} setS={setS} edit={edit} nurKnopf k={'T:' + t.name} name={t.name} std={t.taw} />{eff !== taw && <small className="mut" title="TaW minus Behinderung"> (eff. {String(eff).replace('-', '−')})</small>}</td><td className="n mut" data-l="Max">{max}</td><td className="n nurpc" data-l="AP">{kost ?? '–'}</td>
                   <td className="akt kern"><button title="Probe würfeln" aria-label={`${t.name}: Probe würfeln`} onClick={() => w(t)}>🎲</button></td>
                   <td className="akt unten">{edit ? <button className="weg" title="Talent entfernen" aria-label={`${t.name} entfernen`} onClick={() => { if (confirm(`Talent „${t.name}“ entfernen?`)) patch(setS, { talente: h.talente.filter(y => y.name !== t.name) }) }}>×<span className="nurm"> Entfernen</span></button>
                       : <button aria-label={`${t.name} steigern`} title={pl.fehler ?? (kost! > s.apFrei ? `Zu wenig AP (${kost} nötig)` : `Für ${kost} AP steigern`)} disabled={!t.skt || !!pl.fehler || kost! > s.apFrei} onClick={() => setS(x => steigereEins(x, 'talent', t.name) ?? x)}>+1<span className="nurm"> steigern{kost !== null && ` · ${kost} AP`}</span></button>}</td>

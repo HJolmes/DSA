@@ -17,12 +17,24 @@ export interface Kampftalent extends Merkmale { name: string; skt: SktCol; be: s
 export interface Zauber extends Merkmale {
   name: string; zfw: number; skt: SktCol; haus: boolean; merkmal: string
   art?: string; probe: string[]; probeWerte?: string; dauer?: string; kosten?: string
-  reichweite?: string; wirkungsdauer?: string
+  reichweite?: string; wirkungsdauer?: string; /** Spezialisierungen laut Bogen */ spez?: string; /** Seite laut Bogen */ seite?: string
 }
 export interface Waffe {
   name: string; talent: string; tp: string; dk: string; at: number | null; pa: number | null
-  wmAt: number; wmPa: number; ini: number; bf: string; tpkk?: string
+  wmAt: number; wmPa: number; ini: number; bf: string; tpkk?: string; anp?: WaffenAnp
 }
+/** Bonus/Malus und/oder fester Wert über dem berechneten Standard. */
+export interface Anpassung { bonus?: number; fest?: number; grund?: string }
+export type WaffenAnp = Partial<Record<'at' | 'pa' | 'fk' | 'tp', Anpassung>>
+/** Fernkampfwaffe. entfernungen „10/25/50/100/200“, tpEntfernung „+3/+2/+1/+1/0“ (TP-Modifikator je Entfernung), spez = passende Waffenspezialisierung (+2 FK), wunden = im Bogen mit * markiert. */
+export interface Fernwaffe {
+  name: string; talent: string; be: string; tp: string; entfernungen: string; tpEntfernung: string
+  laden: string; geschosse: number; spez?: boolean; wunden?: boolean; anp?: WaffenAnp
+}
+export interface Schild { name: string; typ: string; wm: string; ini: number; pa: string; bf: string; aktiv: boolean }
+export interface Liturgie { name: string; grad: string; ziel: string; dauer: string; wirkung: string; reichweite: string; seite: string }
+/** Freier Abschnitt des Bogens (Kleidung, Bücher, Bekannte …), nur vorhanden, wenn etwas drinsteht. */
+export interface Abschnitt { titel: string; zeilen: string[] }
 export interface Zukauf { LeP: number; AuP: number; AsP: number; MR: number }
 export interface Begabungen { talente: string[]; gruppen: string[]; zauber: string[]; merkmale: string[] }
 export interface Unfaehigkeiten { talente: string[]; gruppen: string[]; merkmale: string[] }
@@ -55,9 +67,12 @@ export interface Held {
   abgeleitet: Record<string, { bogen: number; mod: number } | number>
   zukauf?: Zukauf; begabungen?: Begabungen; unfaehigkeiten?: Unfaehigkeiten
   vertrauter?: Vertrauter; begleiter?: Begleiter[]
+  fernwaffen?: Fernwaffe[]; schilde?: Schild[]; liturgien?: Liturgie[]; rituale?: string[]; weiteres?: Abschnitt[]
+  /** Schlüssel: „E:MU“, „D:LeP“, „T:Talent“, „Z:Zauber“, „R:RS|BE|INI“ */ anpassungen?: Record<string, Anpassung>
+  aussehen?: string; stand?: string; titel?: string; herkunft?: string; karmaenergie?: number; geschwindigkeit?: number
   kenntnisse?: Kenntnis[]; nachteile?: Abbaubar[]; schlechteEigenschaften?: Abbaubar[]
 }
-export interface Status { lep: number; aup: number; asp: number; wunden: number }
+export interface Status { lep: number; aup: number; asp: number; wunden: number; kap?: number }
 export type Art = 'talent' | 'zauber' | 'kampf' | 'eigenschaft' | 'sf' | 'zauberneu' | 'zukauf' | 'sprache' | 'kenntnis' | 'talentneu' | 'abbau' | 'konto'
 export type Lernmethode = 'normal' | 'lehrmeister' | 'selbst'
 /** Protokolleintrag. von/bis: Wertänderung; se: Spezielle Erfahrung wurde verbraucht; daten: Rückgängig-Information (z. B. entfernter Nachteil). */

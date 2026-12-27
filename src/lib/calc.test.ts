@@ -1,3 +1,5 @@
+import { abgeleitet, abgeleitetStd, effBe, eig, mitAnp } from './calc'
+import { neuerHeld as neuerHeldX } from './neu'
 import { describe, it, expect } from 'vitest'
 import { probe, beAbzug, steigerKosten, schrittKosten, eigenschaftMax, maxWert, normProbe } from './calc'
 describe('Steigerung (gegen Excel-Werte geprüft)', () => {
@@ -50,4 +52,15 @@ describe('Maximalwerte', () => {
 
 describe('Probe-Einträge', () => {
   it('Zusätze werden entfernt', () => { expect(normProbe('GE+MR')).toBe('GE'); expect(normProbe(' kl ')).toBe('KL'); expect(normProbe('EIGN')).toBe('EIGN') })
+})
+
+describe('Boni und feste Werte', () => {
+  it('lassen den Standard stehen und wirken auf Proben bzw. abgeleitete Werte', () => {
+    const h = neuerHeldX('X').held, std = abgeleitet(h)
+    const b = { ...h, anpassungen: { 'E:MU': { bonus: 2 }, 'D:LeP': { fest: 30, bonus: 1 }, 'R:BE': { bonus: -5 } } }
+    expect([eig(b, 'MU'), b.eigenschaften.MU.aktuell]).toEqual([10, 8])
+    expect([abgeleitet(b).LeP, abgeleitetStd(b).LeP]).toEqual([31, std.LeP])
+    expect([abgeleitet(b).ATB, effBe(b)]).toEqual([std.ATB, 0])
+    expect([mitAnp(undefined, 5), mitAnp({ fest: 0 }, 5), mitAnp({ bonus: -2 }, 5)]).toEqual([5, 0, 3])
+  })
 })
