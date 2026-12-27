@@ -4,6 +4,7 @@ import type { Spielstand } from '../lib/types'
 import { gleicherZauber, type Regeldaten } from '../lib/regeln'
 import { STANDARD_KAMPFTALENTE } from '../lib/standard'
 import { bnorm, findeBeschreibung, ladeBeschreibungen, type Beschreibung } from '../lib/beschreibung'
+import { sfErgaenzung } from '../lib/sfergaenzung'
 import { attrName, gewinn } from '../lib/gewinn'
 import { WOFUER } from '../lib/wofuer'
 import { sfAngebot } from '../lib/sfliste'
@@ -53,6 +54,14 @@ function Text({ s, z, regeln, laden, status }: { s: Spielstand; z: Ziel; regeln:
   const b = l && (z.art === 'talent' ? findeBeschreibung(l, 'talent', z.name) : z.art === 'sf' ? findeBeschreibung(l, 'sf', z.name) : findeBeschreibung(l, 'teil', z.name) ?? findeBeschreibung(l, 'sf', z.name))
   const x = z.art === 'sf' ? sfAngebot(s.held, regeln).find(y => bnorm(y.name) === bnorm(z.name) || bnorm(z.name).startsWith(bnorm(y.name) + ' ')) : undefined
   if (buch) return <><p className="absatz">{buch.wirkung}</p>{(buch.voraussetzungen || b?.v) && <p><b>Voraussetzungen:</b> {buch.voraussetzungen || b?.v}</p>}<Quelle buch text={buch.quelle} /></>
+  const e = z.art === 'sf' && !b ? sfErgaenzung(z.name) : undefined
+  if (e) return <>
+    <p className="absatz">{e.t}</p>
+    {e.v && <p><b>Voraussetzungen:</b> {e.v}</p>}
+    {x?.excel ? <p><b>Preis laut deinem Excel-Bogen:</b> {x.excel} AP</p> : null}
+    {e.unsicher && <p><b>Offen:</b> {e.unsicher}</p>}
+    <Abkuerzungen />
+    <p className="mut"><small>⚠ Eigene Kurzfassung nach {e.q}, nicht aus eurem Buch. Im Zweifel gilt das Regelbuch{e.b && ` (${e.b})`}.</small></p></>
   return <>
     {!l && !fehler && <p className="mut" role="status">Beschreibung wird geladen …</p>}
     {fehler && <p>Die Beschreibung ließ sich nicht laden. <button onClick={() => setN(n + 1)}>Nochmal versuchen</button></p>}
@@ -61,10 +70,11 @@ function Text({ s, z, regeln, laden, status }: { s: Spielstand; z: Ziel; regeln:
       {b.v && <p><b>Voraussetzungen:</b> {b.v}</p>}
       {x?.excel ? <p><b>Preis laut deinem Excel-Bogen:</b> {x.excel} AP</p> : null}
       {b.l && <details open={!b.t || z.art === 'sf'}><summary>Ausführlich</summary><p className="absatz">{b.l}</p></details>}
-      <details><summary>Abkürzungen</summary><p className="mut">AT/PA/FK = Attacke, Parade, Fernkampf · TP = Trefferpunkte (Schaden) · (A) = nur Ausdauerschaden · INI = Initiative · BE = Behinderung · RS = Rüstungsschutz · LE/LeP = Lebensenergie · AE/AsP = Astralenergie · AuP = Ausdauer · MR = Magieresistenz · DK = Distanzklasse · KR = Kampfrunde · SR = Spielrunde · TaW/ZfW = dein Wert · TaP*/ZfP* = übrige Punkte nach der Probe</p></details>
+      <Abkuerzungen />
       <Quelle /></>}
   </>
 }
+const Abkuerzungen = () => <details><summary>Abkürzungen</summary><p className="mut">AT/PA/FK = Attacke, Parade, Fernkampf · TP = Trefferpunkte (Schaden) · (A) = nur Ausdauerschaden · INI = Initiative · BE = Behinderung · RS = Rüstungsschutz · LE/LeP = Lebensenergie · AE/AsP = Astralenergie · AuP = Ausdauer · MR = Magieresistenz · DK = Distanzklasse · RkW/RkP* = Ritualkenntnis und übrige Punkte · KR = Kampfrunde · SR = Spielrunde · TaW/ZfW = dein Wert · TaP*/ZfP* = übrige Punkte nach der Probe</p></details>
 const Quelle = ({ buch, text }: { buch?: boolean; text?: string }) => <p className="mut"><small>{buch ? `Aus deinem Buch${text ? ` (${text})` : ''}.` : '⚠ Zusammenfassung aus der DSA-Vault, nicht aus eurem Buch. Im Zweifel gilt das Regelbuch.'}</small></p>
 
 export function InfoFenster({ s, regeln, laden, status, children }: { s: Spielstand | null; regeln: Regeldaten | null; laden: () => void; status: string; children: ReactNode }) {
