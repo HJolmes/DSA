@@ -8,8 +8,8 @@ export const key = (c: number, r: number) => `${c},${r}`
 const parse = (s: string) => new DOMParser().parseFromString(s, 'application/xml')
 const ln = (e: Element) => e.localName
 
-/** Liest alle Zellwerte (Strings/Zahlen, gecachte Formelergebnisse) – ohne Styles, daher tolerant gegen defekte Formatierung. */
-export function leseWorkbook(buf: ArrayBuffer | Uint8Array): Workbook {
+/** Liest alle Zellwerte (Strings/Zahlen, gecachte Formelergebnisse) – ohne Styles, daher tolerant gegen defekte Formatierung. Fehlerwerte (#N/A …) gelten als leer. `formeln` sammelt auf Wunsch je Blatt die Zellen mit Formel. */
+export function leseWorkbook(buf: ArrayBuffer | Uint8Array, formeln?: Record<string, Set<string>>): Workbook {
   const files = unzipSync(buf instanceof Uint8Array ? buf : new Uint8Array(buf))
   const txt = (p: string) => (files[p] ? strFromU8(files[p]) : '')
   const sst: string[] = []
@@ -33,12 +33,14 @@ export function leseWorkbook(buf: ArrayBuffer | Uint8Array): Workbook {
     for (const c of Array.from(doc.getElementsByTagName('c'))) {
       const m = /^([A-Z]+)(\d+)$/.exec(c.getAttribute('r') ?? '')
       if (!m) continue
-      const t = c.getAttribute('t')
+      const t = c.getAttribute('t'), k = key(colNum(m[1]), Number(m[2]))
+      if (formeln && Array.from(c.children).some(e => ln(e) === 'f')) (formeln[name] ??= new Set()).add(k)
+      if (t === 'e') continue
       const v = Array.from(c.children).find(e => ln(e) === 'v')
       let val: string | undefined
       if (t === 'inlineStr') val = Array.from(c.getElementsByTagName('t')).map(x => x.textContent ?? '').join('')
       else if (v?.textContent != null) val = t === 's' ? sst[Number(v.textContent)] : v.textContent
-      if (val !== undefined && val !== '') cells.set(key(colNum(m[1]), Number(m[2])), val)
+      if (val !== undefined && val !== '') cells.set(k, val)
     }
     out[name] = cells
   }

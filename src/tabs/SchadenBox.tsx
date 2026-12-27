@@ -31,7 +31,7 @@ export default function SchadenBox({ q, onClose }: { q: SchadenQuelle; onClose: 
         <label>Formel <input style={{ width: 130 }} value={formel} onChange={e => setFormel(e.target.value)} /></label>
         {q.maxWuerfel !== undefined && <label>Würfel (max. {q.maxWuerfel}) <input type="number" value={wz} onChange={e => setWz(Number(e.target.value))} /></label>}
         {!!f?.zfp && <label>ZfP* <input type="number" value={zfp} onChange={e => setZfp(Number(e.target.value))} />{q.zfpVorgabe !== undefined && <small className="mut"> (aus deiner Probe)</small>}</label>}
-        {q.kkBonus !== undefined && <span className="mut">TP/KK-Bonus {q.kkBonus >= 0 ? '+' : ''}{q.kkBonus}</span>}
+        {q.kkBonus !== undefined && <span className="mut">TP-Bonus {q.kkBonus >= 0 ? '+' : ''}{q.kkBonus}</span>}
         {art === 'LeP' && <><label>Ziel RS <input type="number" value={rs} onChange={e => setRs(Number(e.target.value))} /></label>
           <label>Ziel KO <input type="number" value={ko} onChange={e => setKo(Number(e.target.value))} /></label>
           <label><input type="checkbox" checked={ign} onChange={e => setIgn(e.target.checked)} /> ignoriert RS</label></>}

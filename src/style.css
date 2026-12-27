@@ -123,3 +123,12 @@ header{top:var(--oben,0)}
 .wurf .dice{margin-right:0}
 /* Regeldaten eines Zaubers innerhalb der Tabelle: schlichte Zeilen „Bezeichnung – Wert“ */
 .karten .inline tr{display:grid;grid-template-columns:minmax(126px,30%) 1fr;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}.karten .inline td{order:0;border:0;padding:0;text-align:left;font-size:inherit}
+.balken-kap{background:#a8842c}
+.zeilen{margin:4px 0;padding-left:18px}.zeilen li{margin:2px 0;overflow-wrap:anywhere}
+/* Boni und feste Werte */
+.stern{color:var(--acc,#a33);font-size:.65em;margin-left:1px}
+.anp{white-space:nowrap}
+.anp-dialog{background:var(--card);color:var(--fg);max-width:min(420px,92vw);border:1px solid var(--line);border-radius:8px;padding:16px;text-align:left;font-size:1rem;font-weight:normal;white-space:normal}
+.anp-dialog::backdrop{background:rgba(0,0,0,.45)}
+.anp-dialog h2{margin-top:0}.anp-dialog label{display:block;margin:8px 0}.anp-dialog label input{display:block;width:100%;box-sizing:border-box;margin-top:2px;text-align:left}
+.boni{list-style:none;padding:0;margin:0}.boni li{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0}
