@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { P } from './props'
+import Rast from './Rast'
 import { useSchmal } from './Klapp'
 import { abgeleitet, aendereZustand } from '../lib/calc'
 
@@ -26,6 +27,7 @@ export default function Zustand({ s, setS }: Pick<P, 's' | 'setS'>) {
     <>
       {bar('Lebensenergie', 'lep')}{bar('Ausdauer', 'aup')}{a.AsP > 0 && bar('Astralenergie', 'asp')}{max.kap > 0 && bar('Karmaenergie', 'kap')}
       <div className="zustand"><div className="zustand-kopf"><span className="zustand-name">Wunden</span>{knopf('Wunden', 'wunden', -1)}<span className="zustand-wert"><b className={'big' + (s.status.wunden ? ' bad' : '')}>{s.status.wunden}</b></span>{knopf('Wunden', 'wunden', 1)}</div></div>
+      <Rast s={s} setS={setS} />
       <p className="mut klein">Wundschwelle {a.Wundschwelle}{s.status.wunden > 0 && ' · je Wunde AT, PA, GE, INI −2; GS −1'}</p>
     </>
   )

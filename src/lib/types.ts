@@ -69,6 +69,7 @@ export interface Held {
   vertrauter?: Vertrauter; begleiter?: Begleiter[]
   fernwaffen?: Fernwaffe[]; schilde?: Schild[]; liturgien?: Liturgie[]; rituale?: string[]; weiteres?: Abschnitt[]
   /** Schlüssel: „E:MU“, „D:LeP“, „T:Talent“, „Z:Zauber“, „R:RS|BE|INI“ */ anpassungen?: Record<string, Anpassung>
+  /** Leiteigenschaft der Zauberei (Meisterliche Regeneration) */ leiteigenschaft?: Attr
   aussehen?: string; stand?: string; titel?: string; herkunft?: string; karmaenergie?: number; geschwindigkeit?: number
   kenntnisse?: Kenntnis[]; nachteile?: Abbaubar[]; schlechteEigenschaften?: Abbaubar[]
 }

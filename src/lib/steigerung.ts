@@ -135,7 +135,7 @@ export function plan(s: Spielstand, art: PostenArt, name: string, ziel: number, 
 const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 export function mitIds(log: LogEntry[]): LogEntry[] { return log.map((e, i) => (e.id ? e : { ...e, id: `alt-${i}` })) }
 
-function setzeWert(s: Spielstand, art: PostenArt, name: string, neu: number, se?: boolean): Spielstand {
+export function setzeWert(s: Spielstand, art: PostenArt, name: string, neu: number, se?: boolean): Spielstand {
   const h = s.held
   if (art === 'eigenschaft') { const e = h.eigenschaften[name as Attr]; return { ...s, held: { ...h, eigenschaften: { ...h.eigenschaften, [name]: { ...e, aktuell: neu, zukauf: e.zukauf + (neu - e.aktuell) } } } } }
   if (art === 'zukauf') return { ...s, held: { ...h, zukauf: { LeP: 0, AuP: 0, AsP: 0, MR: 0, ...h.zukauf, [name]: neu } } }

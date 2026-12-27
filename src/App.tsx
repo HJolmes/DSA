@@ -24,6 +24,9 @@ import { gruppeZuKorrekturen, holeEintraege, kombiniere, ladeZugang, speichereZu
 import Sel from './tabs/Sel'
 import Designwahl from './tabs/Designwahl'
 import { useSchmal } from './tabs/Klapp'
+import SucheFeld, { zeige } from './tabs/Suche'
+import type { Treffer } from './lib/suche'
+import ExcelWahl from './tabs/ExcelWahl'
 import SicherungKarte from './tabs/SicherungKarte'
 import { useOnlineSicherung } from './tabs/useOnlineSicherung'
 import { holeSicherung, pruefsumme, speichereBasis, speichereHash, zielVon } from './lib/sicherung'
@@ -241,18 +244,40 @@ export default function App() {
     } catch (e) { setStartMeldung(e instanceof Error ? e.message : String(e)) }
   }
 
+  // Excel-Bogen bei vorhandenen Helden: erst fragen, ob aktualisiert oder neu angelegt wird
+  const [excel, setExcel] = useState<{ stand: Spielstand; hinweise: string[]; ziel: string } | null>(null)
+  const excelZiel = useRef<string | null>(null)
+  const [vorUpdate, setVorUpdate] = useState<{ id: string; stand: Spielstand } | null>(null)
+  const waehleDatei = (ziel: string | null = null) => { excelZiel.current = ziel; file.current?.click() }
+  function excelNeu(r: { stand: Spielstand; hinweise: string[] }) { neuerEintrag(r.stand, JSON.stringify(r.stand)); setHinweise(r.hinweise); setExcel(null); setVorUpdate(null) }
+  function excelAktualisieren(id: string, stand: Spielstand, h: string[]) {
+    if (sRef.current && aktivRef.current) speichereHeld(LS, aktivRef.current, sRef.current)
+    const vorher = ladeHeld(LS, id)
+    speichereHeld(LS, id, stand); wechselZu(id, false)
+    setVorUpdate(vorher && { id, stand: vorher }); setHinweise(h); setExcel(null); setVerwalten(false); setTab('Bogen'); window.scrollTo({ top: 0 })
+  }
+  // Suche: Sprung zur Fundstelle (der Schlüssel setzt Filter im Reiter zurück)
+  const [sprung, setSprung] = useState<{ n: number; t: Treffer } | null>(null)
+  const springe = (t: Treffer) => { setVerwalten(false); setTab(t.tab as Tab); setSprung(x => ({ n: (x?.n ?? 0) + 1, t })) }
+  useEffect(() => { if (sprung) zeige(sprung.t) }, [sprung])
   const laden_ = async (f?: File) => {
     if (!f) return
     try {
       let j: unknown
       if (/\.xls[xm]$/i.test(f.name)) {
         const r = ausHeldenblatt(new Uint8Array(await f.arrayBuffer()))
-        neuerEintrag(r.stand, JSON.stringify(r.stand)); setHinweise(r.hinweise)
+        if (!s || !index.helden.length) excelNeu(r)
+        else {
+          if (aktivId) speichereHeld(LS, aktivId, s)
+          const gleich = index.helden.filter(h => h.name.trim().toLowerCase() === r.stand.held.name.trim().toLowerCase())
+          setExcel({ ...r, ziel: excelZiel.current ?? (gleich.find(h => h.id === aktivId) ?? gleich[0])?.id ?? aktivId ?? index.helden[0].id }); setVerwalten(false); window.scrollTo({ top: 0 })
+        }
       } else if (istKorrekturen(j = JSON.parse(await f.text()))) { await korrekturenSpeichern(j); setKorr(j); setTab('Regeln'); setVerwalten(false)
       } else if (istRegeldaten(j)) { await regelnSpeichern(j); setRegeln(j); setTab('Regeln'); setVerwalten(false)
       } else { const n = normalisieren(j); neuerEintrag(n, JSON.stringify(n)); setHinweise([]) }
       setFehler('')
     } catch (e) { setFehler(e instanceof Error ? e.message : String(e)) }
+    excelZiel.current = null
     if (file.current) file.current.value = ''
   }
   const input = <input ref={file} type="file" accept=".xlsx,.xlsm,application/json" hidden onChange={e => laden_(e.target.files?.[0])} />
@@ -287,6 +312,7 @@ export default function App() {
           : <h1>{s.held.name}</h1>}
         <span style={{ flex: 1 }} />
         <span className="ap" title="Freie Abenteuerpunkte">AP frei <b>{s.apFrei}</b></span>
+        <SucheFeld s={s} regeln={regelnAlle} onSprung={springe} />
         <button className="menue-knopf" aria-expanded={menue} onClick={() => setMenue(m => !m)}>☰ Menü</button>
         <div className={'kopf-menue' + (menue || tour ? ' offen' : '')} onClick={() => setMenue(false)}>
         <button data-tour="helden" className={verwalten ? 'on' : ''} onClick={() => setVerwalten(v => !v)} title="Helden verwalten und hinzufügen">Helden ({index.helden.length})</button>
@@ -303,9 +329,11 @@ export default function App() {
           onOeffnen={id => { wechselZu(id); setVerwalten(false) }}
           onDuplizieren={id => { const n = dupliziereHeld(LS, id); if (n) { wechselZu(n); setVerwalten(false) } }}
           onLoeschen={id => { handleSpeichern(id, null); LS.removeItem(KEY_KOPIE + id); const i = loescheHeld(LS, id); if (id === aktivId) wechselZu(i.aktiv ?? null, false); else setIndex(i) }}
-          onExcel={() => file.current?.click()} onLaden={() => file.current?.click()} onNeu={() => { neuerEintrag(neuerHeld()); setEdit(true); if (sollAutomatischStarten(LS, true)) setTour({ neu: true }) }} onSchliessen={() => setVerwalten(false)} />}
+          onExcel={() => waehleDatei()} onExcelFuer={waehleDatei} onLaden={() => waehleDatei()} onNeu={() => { neuerEintrag(neuerHeld()); setEdit(true); if (sollAutomatischStarten(LS, true)) setTour({ neu: true }) }} onSchliessen={() => setVerwalten(false)} />}
         {neueVersion && <div className="card row"><b>Neue Version verfügbar.</b><button className="on" onClick={() => location.reload()}>Jetzt neu laden</button><span className="mut">Dein Held bleibt gespeichert.</span></div>}
         {fehler && <p className="bad">{fehler}</p>}
+        {excel && <ExcelWahl key={excel.stand.held.name + excel.ziel} neu={excel.stand} hinweise={excel.hinweise} helden={index.helden} ziel={excel.ziel} st={LS} onNeu={() => excelNeu(excel)} onAktualisieren={excelAktualisieren} onAbbrechen={() => setExcel(null)} />}
+        {vorUpdate && vorUpdate.id === aktivId && <div className="card row hinweis"><b>Aus Excel aktualisiert.</b><span style={{ flex: 1 }} /><button onClick={() => { speichereHeld(LS, vorUpdate.id, vorUpdate.stand); wechselZu(vorUpdate.id, false); setVorUpdate(null); setHinweise([]) }}>Rückgängig</button><button onClick={() => setVorUpdate(null)}>Behalten</button></div>}
         {hinweise.length > 0 && (
           <div className="card"><h2>Hinweise zum Import</h2>
             <ul>{hinweise.map(h => <li key={h}>{h}</li>)}</ul>
@@ -323,7 +351,7 @@ export default function App() {
         {dateiFehler && <p className="bad">{dateiFehler}</p>}
         {((sichOffen && (!schmal || tab === 'Bogen')) || sich.z.status === 'konflikt' || sich.z.status === 'neuer') && <SicherungKarte s={s} hook={sich} zugang={zugang} ladeAlsNeuen={ladeAlsNeuen} schliessen={() => setSichOffen(false)} />}
         {edit && <div className="card row hinweis"><b>Bearbeiten-Modus</b><span>Werte frei eintragen, ohne AP-Kosten.</span><span style={{ flex: 1 }} /><button onClick={() => setEdit(false)}>Fertig</button></div>}
-        <Fragment key={aktivId}>
+        <Fragment key={`${aktivId}:${sprung?.n ?? 0}`}>
         {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}
         {tab === 'Zauber' && <Zauber s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
@@ -331,7 +359,7 @@ export default function App() {
         {tab === 'Steigern' && <Steigern s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Begleiter' && <BegleiterTab s={s} setS={upd} edit={edit} />}
         {tab === 'Würfler' && <Wuerfler s={s} />}
-        {tab === 'Regeln' && <Regeln regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} heldName={s?.held.name ?? null} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} gEintraege={gEintraege} gSync={gSync} regelnAlle={regelnAlle} />}
+        {tab === 'Regeln' && <Regeln suche={sprung?.t.regel ? sprung.t.name : ''} regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} heldName={s?.held.name ?? null} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} gEintraege={gEintraege} gSync={gSync} regelnAlle={regelnAlle} />}
         </Fragment>
         <Designwahl />
       </main>

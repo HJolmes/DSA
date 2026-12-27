@@ -8,9 +8,9 @@ import { STANDARD_TALENTE } from '../lib/standard'
 import { patch, type P } from './props'
 import { Werte, ProbeInline } from './ProbeUi'
 import { Hilfe, Karte, useKlapp, useSchmal } from './Klapp'
-import Sel, { norm } from './Sel'
+import { norm, TALENTGRUPPEN } from '../lib/suche'
+import Sel from './Sel'
 
-const GRUPPEN: Record<string, string> = { Körperlich: 'Körperliche Talente', Gesellschaft: 'Gesellschaftliche Talente', Natur: 'Naturtalente', Wissen: 'Wissenstalente', Handwerk: 'Handwerkstalente', Eigene: 'Eigene Talente' }
 
 export default function Talente({ s, setS, edit }: P) {
   const h = s.held
@@ -37,7 +37,7 @@ export default function Talente({ s, setS, edit }: P) {
       </div>
       {!gruppen.length && <div className="card mut">{sq ? `Kein Talent gefunden für „${suche}“.` : 'Noch keine Talente.'}</div>}
       {gruppen.map(g => (
-        <Karte key={g + (sq ? '?' : '')} titel={GRUPPEN[g] ?? g} info={sichtbar.filter(t => t.group === g).length} data-tour={g === gruppen[0] ? 'talente' : undefined}>
+        <Karte key={g + (sq ? '?' : '')} titel={TALENTGRUPPEN[g] ?? g} info={sichtbar.filter(t => t.group === g).length} data-tour={g === gruppen[0] ? 'talente' : undefined}>
           <table className="karten"><thead><tr><th>Talent</th><th>Probe (Eigenschaftswerte)</th><th>eBE</th><th>SKT</th><th className="n">TaW</th><th className="n">Max</th><th className="n">AP</th><th /><th /></tr></thead><tbody>
             {sichtbar.filter(t => t.group === g).map(t => {
               const pl = plan(s, 'talent', t.name, t.taw + 1)
