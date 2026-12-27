@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { VON_HAND } from '../lib/boni'
 import type { Anpassung } from '../lib/types'
 import { mitAnp, mitVollemZustand } from '../lib/calc'
 import type { P } from './props'
 
 const vz = (n: number) => (n > 0 ? '+' : '') + String(n).replace('-', '−')
 export const anpText = (a: Anpassung) => [a.fest !== undefined && `fester Wert ${a.fest}`, a.bonus && `${a.bonus > 0 ? 'Bonus' : 'Malus'} ${vz(a.bonus)}`, a.grund].filter(Boolean).join(' · ')
+/** Wer einen Bonus aus dem Excel-Bogen ändert, macht ihn zum eigenen (bleibt beim Aktualisieren erhalten). */
+const eigen = (a?: Anpassung): Anpassung => (a?.grund === VON_HAND ? { ...a, grund: undefined } : { ...a })
 /** Leere Anpassungen nicht speichern. */
 export const saeubern = (a: Anpassung): Anpassung | undefined => a.fest === undefined && !a.bonus ? (a.grund ? a : undefined) : a
 
@@ -19,8 +22,8 @@ export default function Anp({ name, std, a, setze, edit, nurKnopf, abzug = 0 }: 
     <button className="anp" aria-label={`${name}: Bonus oder festen Wert setzen`} title="Bonus oder festen Wert setzen" onClick={() => setAuf(true)}>{nurKnopf ? '±' : <>{wert} ±</>}{stern}</button>
     {auf && <dialog ref={dlg} className="anp-dialog" onClose={() => { setAuf(false); setze(a && saeubern({ ...a, grund: a.fest === undefined && !a.bonus ? undefined : a.grund?.trim() || undefined })) }}>
       <h2>{name}</h2><p>Standard: <b>{std}</b></p>
-      <label>Bonus / Malus <input type="number" autoFocus defaultValue={a?.bonus || ''} placeholder="0" onChange={e => setze({ ...a, bonus: zahl(e.target.value) })} /></label>
-      <label>Fester Wert statt Standard <input type="number" defaultValue={a?.fest ?? ''} placeholder={String(std)} onChange={e => setze({ ...a, fest: zahl(e.target.value) })} /></label>
+      <label>Bonus / Malus <input type="number" autoFocus defaultValue={a?.bonus || ''} placeholder="0" onChange={e => setze({ ...eigen(a), bonus: zahl(e.target.value) })} /></label>
+      <label>Fester Wert statt Standard <input type="number" defaultValue={a?.fest ?? ''} placeholder={String(std)} onChange={e => setze({ ...eigen(a), fest: zahl(e.target.value) })} /></label>
       <label>Grund <input defaultValue={a?.grund ?? ''} placeholder="z. B. Segen, Bonus vom Spielleiter" onChange={e => setze({ ...a, grund: e.target.value })} /></label>
       <p>Ergebnis: <b className="big">{wert}</b>{abzug ? <span className="mut"> (−{abzug} durch Wunden)</span> : null}</p>
       <div className="row"><button onClick={() => { setze(undefined); setAuf(false) }}>Auf Standard zurücksetzen</button><button className="on" onClick={() => dlg.current?.close()}>Fertig</button></div>

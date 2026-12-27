@@ -180,6 +180,7 @@ export function ausHeldenblatt(buf: ArrayBuffer | Uint8Array): ImportErgebnis {
   opt('kenntnisse', leseKenntnisse(lit, zz)); opt('weiteres', leseWeiteres(wb))
   opt('aussehen', [txt(hb, 2, 14), txt(hb, 1, 15), txt(hb, 1, 16)].filter(Boolean).join(' ')); opt('stand', txt(hb, 13, 8)); opt('titel', txt(hb, 13, 9))
   opt('herkunft', [12, 13, 14, 15, 16, 17].map(r => txt(hb, 10, r)).filter(Boolean).join(' '))
+  { const l = zz.get(key(28, 288)); if (werte.AsP > 0 && (l === 'KL' || l === 'IN')) held.leiteigenschaft = l }
   opt('karmaenergie', num(hb.get(key(11, 32)))); opt('geschwindigkeit', num(hb.get(key(2, 39))))
   held.fernwaffen?.forEach((w, i) => { const blatt = txt(kw, 18, fkZeilen[i]), t = fkWert(held, w, effBeStd(held)); if (blatt && num(blatt) !== t) hinweise.push(`${w.name}: Der Bogen nennt FK ${blatt}, das Tool rechnet ${t}. Bitte prüfen.`) })
   const getrennt = trenneFormelwerte(held, wb, formeln, namen)

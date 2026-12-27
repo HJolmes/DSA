@@ -138,3 +138,9 @@ td.kern:has(>input):has(.anp){white-space:nowrap}td.kern:has(.anp)>input[type=nu
 table:not(.karten) tr:has(>td.kern .anp)>td{padding-left:3px;padding-right:3px}table:not(.karten) tr:has(>td.kern .anp) input[type=number]{width:40px;padding:2px}table:not(.karten) td.kern .anp{padding:4px 5px}
 .boni-excel>summary{cursor:pointer;padding:6px 0}
 .grid td>input:not([type]),.grid td>input[type=text]{width:100%;min-width:0}
+.rast{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.anp-dialog .haken,.excelwahl .haken{display:flex;align-items:center;gap:8px;margin:8px 0}.anp-dialog .haken input{display:inline;width:20px;margin:0}
+.anp-dialog .row label{flex:1 1 130px}.excelwahl .row{margin-top:10px}
+@media (max-width:600px){.heldenliste thead{display:none}.heldenliste tr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.heldenliste td{border:0;padding:0}.heldenliste td:first-child{flex:1 1 100%}.heldenliste td:last-child{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
+.heldenliste td:nth-child(3)::before{content:'AP frei '}.heldenliste td:nth-child(4)::before{content:'eingesetzt '}}
