@@ -10,6 +10,7 @@ import { Werte, ProbeInline } from './ProbeUi'
 import { Hilfe, Karte, useKlapp, useSchmal } from './Klapp'
 import { norm, TALENTGRUPPEN } from '../lib/suche'
 import Sel from './Sel'
+import { Titel } from './Info'
 
 
 export default function Talente({ s, setS, edit }: P) {
@@ -46,7 +47,7 @@ export default function Talente({ s, setS, edit }: P) {
               return (
                 <Fragment key={t.name}>
                 <tr {...kl.zeile(t.name)}>
-                  <td className="titel">{kl.titel(t.name, t.name)}</td><td data-l="Probe"><Werte h={h} probe={t.probe} /></td><td className="mut" data-l="eBE">{t.be ?? ''}</td>
+                  <td className="titel"><Titel kl={kl} k={t.name} art="talent" name={t.name} /></td><td data-l="Probe"><Werte h={h} probe={t.probe} /></td><td className="mut" data-l="eBE">{t.be ?? ''}</td>
                   <td data-l="SKT">{t.skt ? <span title={pl.schritte[0]?.teile?.join(' · ') ?? ''}>{pl.schritte[0]?.spalte ?? t.skt}{pl.info?.begabt && ' ★'}{pl.info?.unfaehig && ' ✗'}</span> : <Sel value="" onChange={e => setS(x => ({ ...x, held: { ...x.held, talente: x.held.talente.map(y => y.name === t.name ? { ...y, skt: e.target.value as Talent['skt'] } : y) } }))}><option value="">?</option>{SKT_COLS.map(c => <option key={c}>{c}</option>)}</Sel>}</td>
                   <td className="n big kern" data-l="TaW">{edit ? <input type="number" value={t.taw} onChange={e => patch(setS, { talente: h.talente.map(y => y.name === t.name ? { ...y, taw: Number(e.target.value) } : y) })} /> : null}<HeldAnp s={s} setS={setS} edit={edit} nurKnopf k={'T:' + t.name} name={t.name} std={t.taw} />{eff !== taw && <small className="mut" title="TaW minus Behinderung"> (eff. {String(eff).replace('-', '−')})</small>}</td><td className="n mut" data-l="Max">{max}</td><td className="n nurpc" data-l="AP">{kost ?? '–'}</td>
                   <td className="akt kern"><button title="Probe würfeln" aria-label={`${t.name}: Probe würfeln`} onClick={() => w(t)}>🎲</button></td>

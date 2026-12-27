@@ -12,6 +12,7 @@ import { patch, type P } from './props'
 import { useKlapp } from './Klapp'
 import Sel, { norm } from './Sel'
 import SfKauf from './SfKauf'
+import { Name, Titel } from './Info'
 import NeuLernen, { neuTreffer } from './NeuLernen'
 import { sfAngebot, hatSf } from '../lib/sfliste'
 
@@ -130,7 +131,7 @@ export default function Steigern({ s, setS, regeln, start = '' }: P & { start?: 
       </div>
 
       {(sq ? sfHat.length + sfNeu > 0 : grp === 'Sonderfertigkeiten') && <div className="card"><h2>Sonderfertigkeiten</h2>
-        {sfHat.length > 0 && <p><b>Schon gelernt:</b> {sfHat.map(x => <span className="pill" key={x}>✓ {x}</span>)}</p>}
+        {sfHat.length > 0 && <p><b>Schon gelernt:</b> {sfHat.map(x => <span className="pill" key={x}>✓ <Name art="sf" name={x} /></span>)}</p>}
         <SfKauf s={s} setS={setS} regeln={regeln} suche={sq ? suche : undefined} /></div>}
       {(sq ? neu > 0 : grp === 'Neu lernen') && <NeuLernen s={s} setS={setS} regeln={regeln} sq={sq} />}
       {sq && !gruppen.length && !sfHat.length && !sfNeu && !neu && <div className="card mut">Keine Treffer für „{suche}“.</div>}
@@ -146,7 +147,7 @@ export default function Steigern({ s, setS, regeln, start = '' }: P & { start?: 
               const sePost = (['talent', 'zauber', 'kampf', 'sprache'] as PostenArt[]).includes(z.art)
               return (
                 <tr key={k} {...kl.zeile(k)}>
-                  <td className="titel">{kl.titel(k, z.titel)}{info.begabt && <span className="pill" title="Begabung: eine Spalte billiger, Maximum +5">Begabung</span>}{info.unfaehig && <span className="pill" title="Unfähigkeit: eine Spalte teurer">Unfähigkeit</span>}</td>
+                  <td className="titel"><Titel kl={kl} k={k} art={z.art} name={z.name}>{z.titel}</Titel>{info.begabt && <span className="pill" title="Begabung: eine Spalte billiger, Maximum +5">Begabung</span>}{info.unfaehig && <span className="pill" title="Unfähigkeit: eine Spalte teurer">Unfähigkeit</span>}</td>
                   <td className="n big kern">{info.wert}</td>
                   <td className="n mut" data-l="Max" title={info.maxHinweis}>{info.max ?? '–'}</td>
                   <td data-l="Spalte">{info.basis ? <span title={sp?.teile?.join(' · ') ?? ''}>{sp?.spalte ?? info.basis}</span>
