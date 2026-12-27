@@ -22,6 +22,7 @@ import { ladeRegeldaten, neuesteVersion, regelnLaden, regelnSpeichern, korrektur
 import { istKorrekturen, zusammenfuehren, type Korrekturen } from './lib/korrekturen'
 import { gruppeZuKorrekturen, holeEintraege, kombiniere, ladeZugang, speichereZugang, type GEintrag, type Gruppe, type Zugang } from './lib/teilen'
 import Sel from './tabs/Sel'
+import { InfoFenster } from './tabs/Info'
 import Designwahl from './tabs/Designwahl'
 import { useSchmal } from './tabs/Klapp'
 import SucheFeld, { zeige } from './tabs/Suche'
@@ -351,6 +352,7 @@ export default function App() {
         {dateiFehler && <p className="bad">{dateiFehler}</p>}
         {((sichOffen && (!schmal || tab === 'Bogen')) || sich.z.status === 'konflikt' || sich.z.status === 'neuer') && <SicherungKarte s={s} hook={sich} zugang={zugang} ladeAlsNeuen={ladeAlsNeuen} schliessen={() => setSichOffen(false)} />}
         {edit && <div className="card row hinweis"><b>Bearbeiten-Modus</b><span>Werte frei eintragen, ohne AP-Kosten.</span><span style={{ flex: 1 }} /><button onClick={() => setEdit(false)}>Fertig</button></div>}
+        <InfoFenster s={s} regeln={regelnAlle} laden={() => regelnAktualisieren(false)} status={regelnStatus}>
         <Fragment key={`${aktivId}:${sprung?.n ?? 0}`}>
         {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}
@@ -360,7 +362,7 @@ export default function App() {
         {tab === 'Begleiter' && <BegleiterTab s={s} setS={upd} edit={edit} />}
         {tab === 'Würfler' && <Wuerfler s={s} />}
         {tab === 'Regeln' && <Regeln suche={sprung?.t.regel && sprung.t.tab === 'Regeln' ? sprung.t.name : ''} regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} heldName={s?.held.name ?? null} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} gEintraege={gEintraege} gSync={gSync} regelnAlle={regelnAlle} />}
-        </Fragment>
+        </Fragment></InfoFenster>
         <Designwahl />
       </main>
       <div role="status" aria-live="polite">{toast && <div className="toast"><span>{toast.text}</span>

@@ -4,6 +4,7 @@ import { fehlend, KEINE_VERBILLIGUNG, kostenMit, preisVorschlag, pruefeVorausset
 import { hatSf, sfAngebot } from '../lib/sfliste'
 import { traegeSfNach } from '../lib/steigerung'
 import { norm } from '../lib/suche'
+import { Name } from './Info'
 import type { P } from './props'
 
 /** suche = Suchtext von außen (Reiter „Steigern“), sonst eigenes Suchfeld. */
@@ -29,14 +30,14 @@ export default function SfKauf({ s, setS, regeln, suche }: Pick<P, 's' | 'setS' 
         const pr = pruefeVoraussetzungen(x.voraussetzungen, h, angebot)
         const fehlt = fehlend(pr)
         const z = (zusatz[x.name] ?? '').trim(), name = z ? `${x.name} (${z})` : x.name, hat = z ? h.sf.includes(name) : hatSf(h, x.name)
-        if (auf !== x.name) return <div key={x.name} className="sfzeile"><span><b>{x.name}</b> <small className="mut">{x.kategorie}</small></span><span className="n">{vorschlag ? `${vorschlag} AP` : 'Preis offen'}</span>
+        if (auf !== x.name) return <div key={x.name} className="sfzeile"><span><b><Name art="sf" name={x.name} /></b> <small className="mut">{x.kategorie}</small></span><span className="n">{vorschlag ? `${vorschlag} AP` : 'Preis offen'}</span>
           <button aria-label={`${x.name} ansehen`} onClick={() => setAuf(x.name)}>{hat ? '✓ vorhanden' : 'Lernen …'}</button></div>
         const ze = vb.se ? 0 : Math.ceil(ap / 5)
         return (
           <div key={x.name} className="card" style={{ margin: '8px 0' }}>
-            <b>{x.name}</b> <small className="mut">{x.kategorie}</small> <button onClick={() => setAuf(null)}>Schließen</button>
+            <b><Name art="sf" name={x.name} /></b> <small className="mut">{x.kategorie}</small> <button onClick={() => setAuf(null)}>Schließen</button>
             <div className="mut"><small>{x.excel ? <>Preis laut deinem Excel-Bogen: <b>{x.excel} AP</b>, dessen Vergünstigungen sind schon enthalten.</> : <>Kosten laut Regeldaten: {x.kosten}</>}{pv.hinweis ? ` → Vorschlag ${basis} AP (${pv.hinweis})` : ''}</small></div>
-            <div>{pr.length ? pr.map((p, i) => <span key={i} className="pill" title={p.hinweis} style={{ borderColor: p.status === 'ok' ? 'var(--ok)' : p.status === 'fehlt' ? 'var(--bad)' : undefined }}>{p.status === 'ok' ? '✓' : p.status === 'fehlt' ? '✗' : '?'} {p.text}</span>) : <span className="mut">{x.excel && !x.effekt ? 'Voraussetzungen fehlen in der Liste: bitte im Regelbuch prüfen.' : 'Keine Voraussetzungen angegeben.'}</span>}</div>
+            <div>{pr.length ? pr.map((p, i) => <span key={i} className="pill" title={p.hinweis} style={{ borderColor: p.status === 'ok' ? 'var(--ok)' : p.status === 'fehlt' ? 'var(--bad)' : undefined }}>{p.status === 'ok' ? '✓' : p.status === 'fehlt' ? '✗' : '?'} {p.text}</span>) : <span className="mut">{x.excel && !x.effekt ? 'Voraussetzungen: Namen antippen oder im Regelbuch prüfen.' : 'Keine Voraussetzungen angegeben.'}</span>}</div>
             {fehlt.length > 0 && <div className="bad"><small>Fehlt: {fehlt.map(f => f.hinweis ?? f.text).join('; ')}. Die SF wäre „ruhend“ (erworben, aber nicht nutzbar).</small></div>}
             <div className="row">
               {([['verbilligt', 'Verbilligte SF der Profession (½)'], ['akademisch', 'Akademische Ausbildung (¾)'], ['se', 'Spezielle Erfahrung (½, keine Zeit)'], ['tabu', 'Tabu (+½)']] as const).filter(([k]) => !x.excel || k === 'se' || k === 'tabu').map(([k, l]) => (

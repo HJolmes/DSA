@@ -7,6 +7,7 @@ import { HeldAnp } from './Anp'
 import Boni from './Boni'
 import Weiteres from './Weiteres'
 import SfKauf from './SfKauf'
+import { Name, Titel } from './Info'
 import { steigereEins, zuruecknehmenLetzte } from '../lib/steigerung'
 import { patch, type P } from './props'
 
@@ -49,7 +50,7 @@ export default function Bogen({ s, setS, edit, regeln }: P) {
       <div className="card" data-tour="eigenschaften"><h2>Eigenschaften</h2>
         <table className={schmal ? 'karten' : undefined}><thead><tr><th>Eigenschaft</th><th className="n">Wert</th><th className="n" title="Startwert nach der Generierung">Gen.</th><th className="n">Mod</th><th className="n">Max</th>{!edit && <><th className="n">AP</th><th /></>}</tr></thead><tbody>
           {ATTRS.map(k => { const e = h.eigenschaften[k]; const max = eigenschaftMax(e), kost = schrittKosten(EIGENSCHAFT_SKT, e.aktuell + 1); return (
-            <tr key={k} {...kl.zeile(k)}><td className="titel">{kl.titel(k, `${ATTR_NAMES[k]} (${k})`)}</td>
+            <tr key={k} {...kl.zeile(k)}><td className="titel"><Titel kl={kl} k={k} art="eigenschaft" name={k}>{`${ATTR_NAMES[k]} (${k})`}</Titel></td>
               <td className="n big kern">{edit ? <input type="number" aria-label={ATTR_NAMES[k]} value={e.aktuell} onChange={ev => { const v = Number(ev.target.value); setS(x => setzeEigenschaft(x, k, v)) }} /> : null}<HeldAnp s={s} setS={setS} edit={edit} nurKnopf k={'E:' + k} name={ATTR_NAMES[k]} std={e.aktuell} /></td>
               {(['gen', 'mod'] as const).map(f => <td key={f} className="n mut" data-l={f === 'gen' ? 'Gen.' : 'Mod'}>{edit ? <input type="number" aria-label={`${ATTR_NAMES[k]} ${f === 'gen' ? 'Startwert' : 'Modifikator'}`} value={e[f]} onChange={ev => { const v = Number(ev.target.value); setS(x => ({ ...x, held: { ...x.held, eigenschaften: { ...x.held.eigenschaften, [k]: { ...x.held.eigenschaften[k], [f]: v } } } })) }} /> : f === 'mod' && e.mod >= 0 ? `+${e.mod}` : e[f]}</td>)}
               <td className="n mut" data-l="Max">{max}</td>{!edit && <><td className="n nurpc">{kost}</td>
@@ -57,21 +58,21 @@ export default function Bogen({ s, setS, edit, regeln }: P) {
         </tbody></table>
         <Hilfe>{edit ? 'Bei einem neuen Helden zieht „Gen.“ (Startwert) mit dem Wert mit. ' : `AP frei: ${s.apFrei}. Spalte H. `}Maximum = 1,5 × (Gen. + Mod), aufgerundet.{edit && ' „±“ setzt einen Bonus oder festen Wert: Bei Eigenschaften wirkt er auf Proben und TP/KK, nicht auf LeP, AT-Basis usw.; die haben eigene ±.'}</Hilfe>{!!s.log.length && <button disabled={!s.log.length} onClick={() => setS(zuruecknehmenLetzte)}>↶ Letzte Steigerung zurück</button>}</div>
       <Karte titel="Sonderfertigkeiten" info={h.sf.length} zu>
-        {!h.sf.length && !edit && LEER}{h.sf.map(v => <span className="pill" key={v}>{v}{edit && <button onClick={() => patch(setS, { sf: h.sf.filter(x => x !== v) })}>×</button>}</span>)}
+        {!h.sf.length && !edit && LEER}{h.sf.map(v => <span className="pill" key={v}><Name art="sf" name={v} />{edit && <button onClick={() => patch(setS, { sf: h.sf.filter(x => x !== v) })}>×</button>}</span>)}
         {(() => {
           const gl = (a: string, b: string) => { const x = a.toLowerCase(), y = b.toLowerCase(); return x === y || x.startsWith(y + ' ') || y.startsWith(x + ' ') }
           const PFLICHT = ['Konzentrationsstärke', 'Astrale Meditation']
           const zeilen = h.sf.map(n => ({ n, k: regeln?.sfKorrekturen?.find(x => gl(x.name, n)) })).filter(x => x.k || PFLICHT.some(p => gl(p, x.n)))
-          return zeilen.length ? <div style={{ marginTop: 8 }}><b>Wirkung (nur Buchwerte)</b>{zeilen.map(({ n, k }) => <p key={n}><b>{n}:</b> {k ? <>{k.wirkung}{k.quelle && <small className="mut"> ({k.quelle})</small>}</> : <span className="bad">Buchwerte fehlen. Bitte die Buchseite zu dieser SF schicken, die Vault-Beschreibung wird bewusst nicht gezeigt.</span>}</p>)}</div> : null
+          return zeilen.length ? <div style={{ marginTop: 8 }}><b>Wirkung (nur Buchwerte)</b>{zeilen.map(({ n, k }) => <p key={n}><b>{n}:</b> {k ? <>{k.wirkung}{k.quelle && <small className="mut"> ({k.quelle})</small>}</> : <span className="bad">Buchwerte fehlen. Bitte die Buchseite zu dieser SF schicken. Bis dahin zeigt Antippen des Namens oben nur eine Zusammenfassung aus der Vault.</span>}</p>)}</div> : null
         })()}
         <details style={{ marginTop: 8 }}><summary>SF kaufen</summary><SfKauf s={s} setS={setS} regeln={regeln} /></details>
         {edit && <div className="row"><input value={neuSf} onChange={e => setNeuSf(e.target.value)} placeholder="SF hinzufügen" />
           <button disabled={!neuSf.trim() || h.sf.includes(neuSf.trim())} onClick={() => { patch(setS, { sf: [...h.sf, neuSf.trim()] }); setNeuSf('') }}>+</button></div>}</Karte>
       <Karte titel="Vorteile" info={h.vorteile.length} zu>
         {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.vorteile.join(', ')} onChange={e => patch(setS, { vorteile: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} />
-          : h.vorteile.length ? h.vorteile.map(v => <span className="pill" key={v}>{v}</span>) : LEER}</Karte>
+          : h.vorteile.length ? h.vorteile.map(v => <span className="pill" key={v}><Name art="teil" name={v} /></span>) : LEER}</Karte>
       <Karte titel="Nachteile" info={h.nachteileText ? '' : '–'} zu>
-        {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.nachteileText} onChange={e => patch(setS, { nachteileText: e.target.value })} /> : h.nachteileText ? <p>{h.nachteileText}</p> : LEER}</Karte>
+        {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.nachteileText} onChange={e => patch(setS, { nachteileText: e.target.value })} /> : h.nachteileText ? <p>{h.nachteileText.split(/,(?![^(]*\))/).map((v, i) => <span key={i}>{i > 0 && ', '}<Name art="teil" name={v.trim()} /></span>)}</p> : LEER}</Karte>
       </div>
       <div className="spalte">
       <Karte titel="Person" info={[h.rasse, h.profession].filter(Boolean).join(' · ')} zu>

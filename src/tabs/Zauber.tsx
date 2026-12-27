@@ -12,6 +12,7 @@ import SchadenBox, { type SchadenQuelle } from './SchadenBox'
 import Sel from './Sel'
 import { Hilfe, useKlapp } from './Klapp'
 import Goettlich from './Goettlich'
+import { Titel } from './Info'
 
 /** Ohne Regeldaten: Angaben aus dem geladenen Heldenblatt zeigen. */
 const ausBogen = (z: Z): ZauberEintrag | undefined => z.reichweite || z.wirkungsdauer ? {
@@ -66,7 +67,7 @@ export default function Zauber({ s, setS, edit, regeln }: P) {
             return (
               <Fragment key={z.name}>
               <tr {...kl.zeile(z.name)}>
-                <td className="titel">{kl.titel(z.name, z.name)}{z.haus && <span className="pill">Haus</span>}{z.spez && <span className="pill" title="Spezialisierung laut Bogen">{z.spez}</span>}{ent?.buch ? <span className="pill" title="Werte aus deinem Buch">Buch</span> : ent ? <span className="pill" title="Nur Vault: kann von deiner Buchauflage abweichen. Bitte mit dem Buch abgleichen.">⚠ Vault</span> : null}</td>
+                <td className="titel"><Titel kl={kl} k={z.name} art="zauber" name={z.name} />{z.haus && <span className="pill">Haus</span>}{z.spez && <span className="pill" title="Spezialisierung laut Bogen">{z.spez}</span>}{ent?.buch ? <span className="pill" title="Werte aus deinem Buch">Buch</span> : ent ? <span className="pill" title="Nur Vault: kann von deiner Buchauflage abweichen. Bitte mit dem Buch abgleichen.">⚠ Vault</span> : null}</td>
                 <td data-l="Probe"><Werte h={h} probe={z.probe} ersatz={ersatz} />{ent?.probeZusatz && <b className="mut" title="Probe wird um den Wert des Ziels erschwert"> {ent.probeZusatz}</b>}
                   {offen && <Sel value={ersatz} onChange={e => setEig({ ...eig, [z.name]: e.target.value as Attr })} title="Eigenschaft für die Probe wählen">{ATTRS.map(a => <option key={a}>{a}</option>)}</Sel>}</td>
                 <td className="mut" data-l="Merkmal">{z.merkmal}</td><td className="mut" data-l="Kosten">{kosten}</td><td className="mut" data-l="Dauer">{dauer}</td>

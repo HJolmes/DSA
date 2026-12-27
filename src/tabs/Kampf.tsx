@@ -1,6 +1,7 @@
 import Anp, { HeldAnp } from './Anp'
 import { abgeleitet, beNahkampf, talentWert, effBe as effBeVon, effBeStd, eig, mitAnp, wert, maxWert, schrittKosten } from '../lib/calc'
 import { STANDARD_KAMPFTALENTE } from '../lib/standard'
+import { Titel } from './Info'
 import { plan, steigereEins } from '../lib/steigerung'
 import { Fragment, useState } from 'react'
 import { patch, type P } from './props'
@@ -74,7 +75,7 @@ export default function Kampf({ s, setS, edit }: P) {
         <table className="karten"><thead><tr><th>Talent</th><th>SKT</th><th>BE</th><th className="n">TaW</th><th className="n">AT+</th><th className="n">PA+</th><th className="n">AP</th><th /></tr></thead><tbody>
           {ktSichtbar.map(k => {
             const pl = plan(s, 'kampf', k.name, k.taw + 1), kost = pl.fehler ? NaN : pl.summe, at = k.atPlus ?? 0, taw = talentWert(h, k)
-            return <tr key={k.name} {...kl.zeile(k.name)}><td className="titel">{kl.titel(k.name, k.name)}</td><td data-l="SKT"><span title={pl.schritte[0]?.teile?.join(' · ') ?? ''}>{pl.schritte[0]?.spalte ?? k.skt}{pl.info?.begabt && ' ★'}{pl.info?.unfaehig && ' ✗'}</span></td><td className="mut" data-l="BE">{k.be}</td><td className="n big kern" data-l="TaW">{edit ? <input type="number" value={k.taw} onChange={e => patch(setS, { kampftalente: h.kampftalente.map(y => y.name === k.name ? { ...y, taw: Number(e.target.value) } : y) })} /> : null}<HeldAnp s={s} setS={setS} edit={edit} nurKnopf k={'T:' + k.name} name={k.name} std={k.taw} /></td>
+            return <tr key={k.name} {...kl.zeile(k.name)}><td className="titel"><Titel kl={kl} k={k.name} art="kampf" name={k.name} /></td><td data-l="SKT"><span title={pl.schritte[0]?.teile?.join(' · ') ?? ''}>{pl.schritte[0]?.spalte ?? k.skt}{pl.info?.begabt && ' ★'}{pl.info?.unfaehig && ' ✗'}</span></td><td className="mut" data-l="BE">{k.be}</td><td className="n big kern" data-l="TaW">{edit ? <input type="number" value={k.taw} onChange={e => patch(setS, { kampftalente: h.kampftalente.map(y => y.name === k.name ? { ...y, taw: Number(e.target.value) } : y) })} /> : null}<HeldAnp s={s} setS={setS} edit={edit} nurKnopf k={'T:' + k.name} name={k.name} std={k.taw} /></td>
               <td className="n" data-l="AT+">{FERN.has(k.name) ? <span className="mut" title="Fernkampf: der ganze TaW zählt für FK">FK</span> : <input type="number" aria-label={`${k.name}: AT-Anteil`} value={at} min={Math.min(0, at)} max={Math.max(taw, at)} onChange={e => setAt(k.name, Math.min(Math.max(taw, at), Math.max(Math.min(0, at), Number(e.target.value))))} />}</td>
               <td className="n" data-l="PA+">{FERN.has(k.name) ? '–' : taw - at}</td><td className="n" data-l="AP">{Number.isNaN(kost) ? '–' : kost}</td>
               <td className="akt unten"><button aria-label={`${k.name} steigern`} title={pl.fehler ?? (kost > s.apFrei ? `Zu wenig AP (${kost} nötig)` : `Für ${kost} AP steigern`)} disabled={edit || !!pl.fehler || kost > s.apFrei} onClick={() => setS(x => steigereEins(x, 'kampf', k.name) ?? x)}>+1<span className="nurm"> steigern{!Number.isNaN(kost) && ` · ${kost} AP`}</span></button></td></tr>

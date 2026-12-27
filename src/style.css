@@ -156,3 +156,13 @@ table:not(.karten) tr:has(>td.kern .anp)>td{padding-left:3px;padding-right:3px}t
 [data-fund]{outline:3px solid var(--acc);outline-offset:1px;border-radius:4px;background:color-mix(in srgb,var(--acc) 18%,transparent)!important}
 /* Zeile „Neu lernen“: Name | Preis | Knopf */
 .sfzeile{display:grid;grid-template-columns:1fr auto 8.5em;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+/* Name zum Antippen und Info-Fenster „Was bringt das?“ */
+main .name-info.name-info.name-info{all:unset;box-sizing:border-box;cursor:pointer;text-decoration:underline dotted;text-decoration-color:var(--mut);text-underline-offset:4px;text-decoration-thickness:1px}
+main .name-info.name-info.name-info:hover{color:var(--acc)}main .name-info.name-info.name-info:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+td>.name-info,.sfzeile .name-info{padding:6px 0}.pill .name-info{padding:4px 2px}
+main .info-knopf.info-knopf.info-knopf{all:unset;cursor:pointer;color:var(--acc);font-size:20px;min-width:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center}
+main .info-knopf.info-knopf.info-knopf:focus-visible{outline:2px solid var(--acc)}
+.info-dialog{width:min(560px,94vw);max-width:none;max-height:86vh;overflow-y:auto}.info-dialog p{margin:8px 0;line-height:1.45}.absatz{white-space:pre-line}
+.info-kopf{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.info-kopf h2{margin:0;min-width:0;overflow-wrap:anywhere}.info-kopf small{display:block;font-size:14px;font-weight:400;letter-spacing:0;text-transform:none}
+.gewinn{border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:10px 0}.gewinn h3{margin:0;font-size:1em}.gewinn h3 small{font-weight:400}.gewinn ul{margin:6px 0;padding-left:20px}
+.info-dialog summary{cursor:pointer;padding:6px 0}
