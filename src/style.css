@@ -126,6 +126,7 @@ header{top:var(--oben,0)}
 /* Regeldaten eines Zaubers innerhalb der Tabelle: schlichte Zeilen „Bezeichnung – Wert“ */
 .karten .inline tr{display:grid;grid-template-columns:minmax(126px,30%) 1fr;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}.karten .inline td{order:0;border:0;padding:0;text-align:left;font-size:inherit}
 .balken-kap{background:#a8842c}
+.besitzzeile{display:flex;gap:8px;margin:6px 0}.besitzzeile input{flex:1;min-width:0}
 .zeilen{margin:4px 0;padding-left:18px}.zeilen li{margin:2px 0;overflow-wrap:anywhere}
 /* Boni und feste Werte */
 .stern{color:var(--acc,#a33);font-size:.65em;margin-left:1px}

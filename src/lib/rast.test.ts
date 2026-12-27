@@ -59,4 +59,11 @@ describe('Aus Excel aktualisieren', () => {
     const o = aktualisiere(a, basis(4), { steigerungen: false, boni: false, zustand: false, besitz: false }).stand
     expect([o.held.talente[0].taw, o.apFrei, o.held.anpassungen, o.status.lep]).toEqual([4, 500, undefined, 12])
   })
+  it('behält geänderten Besitz auf Wunsch, übrige Abschnitte kommen aus Excel', () => {
+    const w = (b: string) => [{ titel: 'Sonstiger Besitz', zeilen: [b] }, { titel: 'Feinde', zeilen: [b] }]
+    const a = { ...alt, held: { ...alt.held, ausruestung: ['Seil, 10 m'], weiteres: w('tool') } }, neu = basis(4); neu.held.weiteres = w('excel')
+    const mit = aktualisiere(a, neu, { steigerungen: false, boni: false, zustand: false, besitz: true }).stand.held
+    expect([mit.ausruestung, mit.weiteres?.map(x => x.zeilen[0])]).toEqual([['Seil, 10 m'], ['tool', 'excel']])
+    expect(aktualisiere(a, neu).stand.held.weiteres?.map(x => x.zeilen[0])).toEqual(['excel', 'excel'])
+  })
 })

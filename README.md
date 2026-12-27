@@ -56,7 +56,7 @@ HELDENBLATT=/pfad/zum/Heldenblatt.xlsx npm test
 
 ## Funktionen
 
-- **Bogen**: Person, Eigenschaften, LeP/AuP/AsP/Wunden-Tracker, abgeleitete Werte, Vor-/Nachteile, SF, Sprachen, Besitz
+- **Bogen**: Person, Eigenschaften, LeP/AuP/AsP/Wunden-Tracker, abgeleitete Werte, Vor-/Nachteile, SF, Sprachen, Besitz. Geld, Gegenstände, Rüstung und die übrigen Abschnitte (Kleidung, Tränke …) lassen sich über „Ändern“ direkt in der Karte bearbeiten, ohne Bearbeiten-Modus
 - **Talente / Zauber / Kampf**: Steigern mit AP-Kosten laut Steigerungstabelle (Spalten A+ bis H), Maximalwert = höchste Eigenschaft der Probe + 3 (Begabung +5); nach jeder Buchung erscheint kurz ein Hinweis mit „Rückgängig“
 - **Kampf**: eff. BE (Rüstung − Rüstungsgewöhnung), INI, AT/PA je Waffe, AT/PA-Verteilung je Kampftalent
 - **Bearbeiten-Modus**: Eigenschaften, Modifikatoren, TaW/ZfW, Talente/Zauber/Waffen/SF hinzufügen und entfernen (ohne AP-Kosten). Bei einem selbst angelegten Helden zieht der Startwert („Gen.“) beim Eintragen der Eigenschaft mit; „Gen.“ und „Mod“ lassen sich auch einzeln ändern

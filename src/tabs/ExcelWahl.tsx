@@ -4,7 +4,7 @@ import { ladeHeld, type HeldKurz, type StorageLike } from '../lib/helden'
 import { aktualisiere, STANDARD_OPT, type AktualisierenOpt } from '../lib/aktualisieren'
 
 interface Props { neu: Spielstand; hinweise: string[]; helden: HeldKurz[]; ziel: string; st: StorageLike; onNeu: () => void; onAktualisieren: (id: string, stand: Spielstand, hinweise: string[]) => void; onAbbrechen: () => void }
-const PUNKTE: [keyof AktualisierenOpt, string][] = [['steigerungen', 'Im Tool gekaufte Steigerungen behalten'], ['boni', 'Eigene Boni und feste Werte behalten'], ['zustand', 'Aktuelle LeP, AsP, AuP und Wunden behalten'], ['besitz', 'Geld und Ausrüstung aus dem Tool behalten (sonst aus Excel)']]
+const PUNKTE: [keyof AktualisierenOpt, string][] = [['steigerungen', 'Im Tool gekaufte Steigerungen behalten'], ['boni', 'Eigene Boni und feste Werte behalten'], ['zustand', 'Aktuelle LeP, AsP, AuP und Wunden behalten'], ['besitz', 'Geld, Ausrüstung und übrigen Besitz aus dem Tool behalten (sonst aus Excel)']]
 
 /** Excel-Bogen geladen: bestehenden Helden aktualisieren oder als neuen Helden anlegen. */
 export default function ExcelWahl({ neu, hinweise, helden, ziel, st, onNeu, onAktualisieren, onAbbrechen }: Props) {

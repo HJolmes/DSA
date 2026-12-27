@@ -6,6 +6,8 @@ import { VON_HAND } from './boni'
 export interface AktualisierenOpt { steigerungen: boolean; boni: boolean; zustand: boolean; besitz: boolean }
 export const STANDARD_OPT: AktualisierenOpt = { steigerungen: true, boni: true, zustand: true, besitz: false }
 
+/** Abschnitte unter „Weiteres“, die zum Besitz zählen (Titel wie in heldenblattmehr.ts). */
+const BESITZ = ['Kleidung', 'Proviant', 'Bücher', 'Tränke & Gifte', 'Kräuter & Salben', 'Sonstiges Vermögen', 'Sonstiger Besitz']
 const WERTE: PostenArt[] = ['eigenschaft', 'zukauf', 'talent', 'zauber', 'kampf', 'sprache', 'kenntnis']
 const SCHLUESSEL: Partial<Record<PostenArt, string>> = { eigenschaft: 'E:', talent: 'T:', kampf: 'T:', zauber: 'Z:' }
 const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -41,7 +43,11 @@ export function aktualisiere(alt: Spielstand, neu: Spielstand, opt: Aktualisiere
   for (const k of ['fernwaffen', 'schilde', 'begleiter', 'kenntnisse'] as const) { const l = dazu<{ name: string }>(h[k], a[k]); if (l.length) (h as unknown as Record<string, unknown>)[k] = l }
   if (nurTool.length) hinweise.push(`Nicht im Excel-Bogen, aus dem Tool behalten: ${nurTool.join(', ')}.`)
 
-  if (opt.besitz) { h.geld = a.geld; h.ausruestung = a.ausruestung }
+  if (opt.besitz) {
+    h.geld = a.geld; h.ausruestung = a.ausruestung
+    const ist = (x: { titel: string }) => BESITZ.includes(x.titel)
+    h.weiteres = [...(a.weiteres ?? []).filter(ist), ...(h.weiteres ?? []).filter(x => !ist(x))]
+  }
   if (opt.boni) {
     const eigene = Object.fromEntries(Object.entries(a.anpassungen ?? {}).filter(([, v]) => v.grund !== VON_HAND))
     if (Object.keys(eigene).length) h.anpassungen = { ...h.anpassungen, ...eigene }

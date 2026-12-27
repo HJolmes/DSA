@@ -5,6 +5,7 @@ import Zustand from './Zustand'
 import { Hilfe, Karte, useKlapp, useSchmal } from './Klapp'
 import { HeldAnp } from './Anp'
 import Boni from './Boni'
+import Besitz from './Besitz'
 import Weiteres from './Weiteres'
 import SfKauf from './SfKauf'
 import { Name, Titel } from './Info'
@@ -17,6 +18,12 @@ const PERSON: [keyof Held, string][] = [['rasse', 'Rasse'], ['kultur', 'Kultur']
 const PERSON_MEHR: [keyof Held, string][] = [['aussehen', 'Aussehen'], ['stand', 'Stand'], ['titel', 'Titel'], ['herkunft', 'Familie/Herkunft']]
 
 const LEER = <p className="mut">Noch nichts eingetragen. Oben „Bearbeiten“ einschalten.</p>
+
+/** Liste mit Kommas eintippen: Der Text bleibt beim Tippen stehen, sonst verschwindet jedes frisch gesetzte Komma. */
+function KommaFeld({ werte, setze }: { werte: string[]; setze: (l: string[]) => void }) {
+  const [text, setText] = useState(() => werte.join(', '))
+  return <textarea rows={3} style={{ width: '100%' }} aria-label="Vorteile, mit Komma getrennt" value={text} onChange={e => { setText(e.target.value); setze(e.target.value.split(',').map(x => x.trim()).filter(Boolean)) }} />
+}
 
 export default function Bogen({ s, setS, edit, regeln }: P) {
   const h = s.held, a = abgeleitet(h), std = abgeleitetStd(h), kl = useKlapp(), schmal = useSchmal()
@@ -69,7 +76,7 @@ export default function Bogen({ s, setS, edit, regeln }: P) {
         {edit && <div className="row"><input value={neuSf} onChange={e => setNeuSf(e.target.value)} placeholder="SF hinzufügen" />
           <button disabled={!neuSf.trim() || h.sf.includes(neuSf.trim())} onClick={() => { patch(setS, { sf: [...h.sf, neuSf.trim()] }); setNeuSf('') }}>+</button></div>}</Karte>
       <Karte titel="Vorteile" info={h.vorteile.length} zu>
-        {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.vorteile.join(', ')} onChange={e => patch(setS, { vorteile: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} />
+        {edit ? <KommaFeld werte={h.vorteile} setze={vorteile => patch(setS, { vorteile })} />
           : h.vorteile.length ? h.vorteile.map(v => <span className="pill" key={v}><Name art="teil" name={v} /></span>) : LEER}</Karte>
       <Karte titel="Nachteile" info={h.nachteileText ? '' : '–'} zu>
         {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.nachteileText} onChange={e => patch(setS, { nachteileText: e.target.value })} /> : h.nachteileText ? <p>{h.nachteileText.split(/,(?![^(]*\))/).map((v, i) => <span key={i}>{i > 0 && ', '}<Name art="teil" name={v.trim()} /></span>)}</p> : LEER}</Karte>
@@ -82,15 +89,7 @@ export default function Bogen({ s, setS, edit, regeln }: P) {
             <td>{edit ? <input value={String(h[k] ?? '')} onChange={e => patch(setS, { [k]: e.target.value } as Partial<Held>)} /> : String(h[k] ?? '') || <span className="mut">–</span>}</td></tr>)}
           <tr><td className="mut">Sozialstatus</td><td>{edit ? <input type="number" value={h.sozialstatus} onChange={e => patch(setS, { sozialstatus: Number(e.target.value) })} /> : h.sozialstatus}</td></tr>
         </tbody></table></Karte>
-      <Karte titel="Besitz & Rüstung" info={`${h.geld.D} D · RS ${h.ruestung.rs}`} zu>
-        {edit ? <div className="row">{(['D', 'S', 'H', 'K'] as const).map(k => <label key={k}>{k} <input type="number" value={h.geld[k]} onChange={e => patch(setS, { geld: { ...h.geld, [k]: Number(e.target.value) } })} /></label>)}</div>
-          : <p>{h.geld.D} D, {h.geld.S} S, {h.geld.H} H, {h.geld.K} K</p>}
-        {edit ? <textarea rows={3} style={{ width: '100%' }} value={h.ausruestung.join(', ')} onChange={e => patch(setS, { ausruestung: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} />
-          : h.ausruestung.length ? <p>{h.ausruestung.join(', ')}</p> : LEER}
-        {edit ? <div className="row">
-          <input value={h.ruestung.name} onChange={e => patch(setS, { ruestung: { ...h.ruestung, name: e.target.value } })} />
-          {(['rs', 'be', 'gewoehnung'] as const).map(k => <label key={k}>{k === 'gewoehnung' ? 'Gewöhnung' : k.toUpperCase()} <input type="number" value={h.ruestung[k]} onChange={e => patch(setS, { ruestung: { ...h.ruestung, [k]: Number(e.target.value) } })} /></label>)}</div>
-          : <p className="mut">Rüstung: {h.ruestung.name} (RS {h.ruestung.rs}, BE {h.ruestung.be})</p>}</Karte>
+      <Besitz s={s} setS={setS} edit={edit} />
       <Weiteres s={s} setS={setS} edit={edit} />
       </div>
     </div>
