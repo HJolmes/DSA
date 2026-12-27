@@ -65,6 +65,8 @@ export interface Held {
   geld: { D: number; S: number; H: number; K: number }
   ausruestung: string[]
   abgeleitet: Record<string, { bogen: number; mod: number } | number>
+  /** Alle SF des Excel-Bogens mit Preis (nur beim Helden gespeichert). */
+  sfListe?: SfPreis[]
   zukauf?: Zukauf; begabungen?: Begabungen; unfaehigkeiten?: Unfaehigkeiten
   vertrauter?: Vertrauter; begleiter?: Begleiter[]
   fernwaffen?: Fernwaffe[]; schilde?: Schild[]; liturgien?: Liturgie[]; rituale?: string[]; weiteres?: Abschnitt[]
@@ -74,7 +76,8 @@ export interface Held {
   kenntnisse?: Kenntnis[]; nachteile?: Abbaubar[]; schlechteEigenschaften?: Abbaubar[]
 }
 export interface Status { lep: number; aup: number; asp: number; wunden: number; kap?: number }
-export type Art = 'talent' | 'zauber' | 'kampf' | 'eigenschaft' | 'sf' | 'zauberneu' | 'zukauf' | 'sprache' | 'kenntnis' | 'talentneu' | 'abbau' | 'konto'
+export interface SfPreis { n: string; g: string; ap: number }
+export type Art = 'talent' | 'zauber' | 'kampf' | 'eigenschaft' | 'sf' | 'zauberneu' | 'zukauf' | 'sprache' | 'kenntnis' | 'talentneu' | 'kampfneu' | 'abbau' | 'konto'
 export type Lernmethode = 'normal' | 'lehrmeister' | 'selbst'
 /** Protokolleintrag. von/bis: Wertänderung; se: Spezielle Erfahrung wurde verbraucht; daten: Rückgängig-Information (z. B. entfernter Nachteil). */
 export interface LogEntry { id?: string; t: string; text: string; ap: number; art?: Art; name?: string; von?: number; bis?: number; se?: boolean; daten?: unknown }

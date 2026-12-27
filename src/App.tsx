@@ -356,10 +356,10 @@ export default function App() {
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}
         {tab === 'Zauber' && <Zauber s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Kampf' && <Kampf s={s} setS={upd} edit={edit} />}
-        {tab === 'Steigern' && <Steigern s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
+        {tab === 'Steigern' && <Steigern start={sprung?.t.tab === 'Steigern' && sprung.t.regel ? sprung.t.name : ''} s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Begleiter' && <BegleiterTab s={s} setS={upd} edit={edit} />}
         {tab === 'Würfler' && <Wuerfler s={s} />}
-        {tab === 'Regeln' && <Regeln suche={sprung?.t.regel ? sprung.t.name : ''} regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} heldName={s?.held.name ?? null} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} gEintraege={gEintraege} gSync={gSync} regelnAlle={regelnAlle} />}
+        {tab === 'Regeln' && <Regeln suche={sprung?.t.regel && sprung.t.tab === 'Regeln' ? sprung.t.name : ''} regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} heldName={s?.held.name ?? null} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} gEintraege={gEintraege} gSync={gSync} regelnAlle={regelnAlle} />}
         </Fragment>
         <Designwahl />
       </main>

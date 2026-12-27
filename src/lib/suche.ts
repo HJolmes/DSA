@@ -1,5 +1,7 @@
 import { ATTRS, ATTR_NAMES, type Spielstand } from './types'
 import { abgeleitet, eig, talentWert, wert } from './calc'
+import { STANDARD_KAMPFTALENTE, STANDARD_TALENTE } from './standard'
+import { hatSf } from './sfliste'
 import { gleicherZauber, type Regeldaten } from './regeln'
 
 export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss')
@@ -48,9 +50,15 @@ export function sammle(s: Spielstand): Treffer[] {
 
 /** Nachschlagbares aus den Regeldaten, das der Held noch nicht hat. */
 export function sammleRegeln(s: Spielstand, r: Regeldaten | null): Treffer[] {
-  if (!r) return []
+  const lern = { wert: '', tab: 'Steigern', regel: true }, inR = new Set((r?.sf ?? []).map(x => norm(x.name)))
+  const neu: Treffer[] = [
+    ...STANDARD_TALENTE.filter(t => !s.held.talente.some(x => x.name === t.name)).map(t => ({ ...lern, karte: 'Neu lernen', name: t.name, anker: t.name, mehr: 'Talent, noch nicht gelernt' })),
+    ...STANDARD_KAMPFTALENTE.filter(t => !s.held.kampftalente.some(x => x.name === t.name)).map(t => ({ ...lern, karte: 'Neu lernen', name: t.name, anker: t.name, mehr: 'Kampftalent, noch nicht gelernt' })),
+    ...(s.held.sfListe ?? []).filter(x => !hatSf(s.held, x.n) && !inR.has(norm(x.n))).map(x => ({ ...lern, karte: 'Sonderfertigkeiten', name: x.n, anker: x.n, mehr: `Sonderfertigkeit · ${x.ap} AP, noch nicht gelernt` })),
+  ]
+  if (!r) return neu
   const sf = new Set(s.held.sf.map(norm)), e = { wert: '', tab: 'Regeln', karte: 'Nachschlagen', regel: true }
-  return [
+  return [...neu,
     ...r.zauber.filter(z => !s.held.zauber.some(x => gleicherZauber(x.name, z))).map(z => ({ ...e, name: z.name, anker: z.name, mehr: ['Zauber', z.probe.join('/'), z.kosten, z.alternativ].filter(Boolean).join(' · ') })),
     ...r.sf.filter(x => !sf.has(norm(x.name))).map(x => ({ ...e, name: x.name, anker: x.name, mehr: ['Sonderfertigkeit', x.kosten].filter(Boolean).join(' · ') })),
   ]

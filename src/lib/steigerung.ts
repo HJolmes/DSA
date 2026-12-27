@@ -194,6 +194,19 @@ export function aktiviereTalent(s: Spielstand, vorlageName: string, se = false):
   const e: LogEntry = { id: neueId(), t: new Date().toISOString(), text: `Talent ${v.name} aktiviert${se ? ' (SE)' : ''}`, ap: k.kosten, art: 'talentneu', name: v.name }
   return { ...s, apFrei: s.apFrei - k.kosten, apAusgegeben: s.apAusgegeben + k.kosten, held: { ...s.held, talente: [...s.held.talente, t] }, log: [...mitIds(s.log), e] }
 }
+/** Kampftalent aktivieren (Zeile „Akt.“, Start-TaW 0). */
+export function kampfAktivierung(s: Spielstand, name: string): { kosten: number; spalte: SktCol } | null {
+  const v = STANDARD_KAMPFTALENTE.find(x => x.name === name); if (!v) return null
+  const fake: Kampftalent = { name: v.name, skt: v.skt, be: v.be, taw: 0, atPlus: 0 }
+  const sp = effektiveSpalte(v.skt, { begabt: istBegabt(s.held, 'kampf', fake), unfaehig: istUnfaehig(s.held, 'kampf', fake), se: false, methode: 'normal', von: 0 })
+  return { kosten: schrittKosten(sp.spalte, 0), spalte: sp.spalte }
+}
+export function aktiviereKampftalent(s: Spielstand, name: string): Spielstand | null {
+  const v = STANDARD_KAMPFTALENTE.find(x => x.name === name), k = kampfAktivierung(s, name)
+  if (!v || !k || k.kosten > s.apFrei || s.held.kampftalente.some(t => t.name === name)) return null
+  const e: LogEntry = { id: neueId(), t: new Date().toISOString(), text: `Kampftalent ${name} aktiviert`, ap: k.kosten, art: 'kampfneu', name }
+  return { ...s, apFrei: s.apFrei - k.kosten, apAusgegeben: s.apAusgegeben + k.kosten, held: { ...s.held, kampftalente: [...s.held.kampftalente, { name, skt: v.skt, be: v.be, taw: 0, atPlus: 0 }] }, log: [...mitIds(s.log), e] }
+}
 
 // ---------- Abbau ----------
 export const abbauKosten = (art: 'nachteil' | 'schlecht', gp: number, selbststudium = false) => (art === 'nachteil' ? 100 * gp : (selbststudium ? 75 : 50) * gp)
@@ -235,7 +248,7 @@ export function kannZurueck(s: Spielstand, id: string): boolean {
   const e = log[i]
   if (!e.art) return false
   const spaeter = log.slice(i + 1).filter(x => x.art === e.art && x.name === e.name)
-  if (e.art === 'sf' || e.art === 'zauberneu' || e.art === 'talentneu') return log.slice(i + 1).every(x => x.name !== e.name)
+  if (e.art === 'sf' || e.art === 'zauberneu' || e.art === 'talentneu' || e.art === 'kampfneu') return log.slice(i + 1).every(x => x.name !== e.name)
   if (e.art === 'abbau') return log.slice(i + 1).every(x => x.name !== e.name)
   if (e.art === 'konto') return i === log.length - 1
   if (spaeter.length) return false
@@ -250,6 +263,7 @@ export function zuruecknehmenId(s: Spielstand, id: string): Spielstand {
   let n = s
   if (e.art === 'sf') n = { ...s, held: { ...s.held, sf: s.held.sf.filter(x => x !== e.name) } }
   else if (e.art === 'zauberneu') n = { ...s, held: { ...s.held, zauber: s.held.zauber.filter(x => x.name !== e.name) } }
+  else if (e.art === 'kampfneu') n = { ...s, held: { ...s.held, kampftalente: s.held.kampftalente.filter(x => x.name !== e.name) } }
   else if (e.art === 'talentneu') n = { ...s, held: { ...s.held, talente: s.held.talente.filter(x => x.name !== e.name) } }
   else if (e.art === 'konto') { const d = e.daten as { frei: number; ausgegeben: number }; return { ...s, apFrei: d.frei, apAusgegeben: d.ausgegeben, log: log.filter(x => x.id !== id) } }
   else if (e.art === 'abbau') {
