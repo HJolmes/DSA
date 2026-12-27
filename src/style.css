@@ -144,3 +144,13 @@ table:not(.karten) tr:has(>td.kern .anp)>td{padding-left:3px;padding-right:3px}t
 @media (max-width:600px){.heldenliste thead{display:none}.heldenliste tr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
 .heldenliste td{border:0;padding:0}.heldenliste td:first-child{flex:1 1 100%}.heldenliste td:last-child{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
 .heldenliste td:nth-child(3)::before{content:'AP frei '}.heldenliste td:nth-child(4)::before{content:'eingesetzt '}}
+/* Suche über alles */
+.suchknopf .lang{display:none}
+@media (min-width:1000px){.suchknopf{min-width:230px;text-align:left}.suchknopf .lang{display:inline}.suchknopf .kurz{display:none}}
+@media (max-width:800px){.suchknopf .kurz{display:none}.suchknopf{min-width:44px}}
+.suchdialog{width:min(640px,94vw);max-width:none;box-sizing:border-box;margin:8vh auto auto;padding:12px}
+.suchdialog form{flex-wrap:nowrap}.suchdialog form input{flex:1;min-width:0;font-size:18px;min-height:42px}
+.suchliste{max-height:70vh;overflow-y:auto;margin-top:8px}@media (max-width:600px){.suchdialog{margin-top:8px}.suchliste{max-height:60vh}}
+.treffer{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none;padding:9px 4px}
+.treffer small{display:block;color:var(--mut)}.treffer strong{font-size:1.15em;text-align:right;max-width:40%}
+[data-fund]{outline:3px solid var(--acc);outline-offset:1px;border-radius:4px;background:color-mix(in srgb,var(--acc) 18%,transparent)!important}

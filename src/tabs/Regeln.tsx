@@ -4,14 +4,14 @@ import { istKorrekturen, type Korrekturen } from '../lib/korrekturen'
 import Teilen from './Teilen'
 import type { GEintrag, Gruppe, Zugang } from '../lib/teilen'
 
-interface R { korr: Korrekturen | null; setKorr: (k: Korrekturen | null) => void; regeln: Regeldaten | null; status: string; laden: () => void; entfernen: () => void; ausDatei: (r: Regeldaten) => void; heldName: string | null; gruppe: Gruppe | null; setGruppe: (g: Gruppe | null) => void; zugang: Zugang | null; setZugang: (z: Zugang | null) => void; gEintraege: GEintrag[]; gSync: (z: Zugang, code: string) => Promise<string>; regelnAlle: Regeldaten | null }
+interface R { suche?: string; korr: Korrekturen | null; setKorr: (k: Korrekturen | null) => void; regeln: Regeldaten | null; status: string; laden: () => void; entfernen: () => void; ausDatei: (r: Regeldaten) => void; heldName: string | null; gruppe: Gruppe | null; setGruppe: (g: Gruppe | null) => void; zugang: Zugang | null; setZugang: (z: Zugang | null) => void; gEintraege: GEintrag[]; gSync: (z: Zugang, code: string) => Promise<string>; regelnAlle: Regeldaten | null }
 const sichern = (r: Regeldaten) => {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([JSON.stringify(r)], { type: 'application/json' }))
   a.download = `dsa41-regeldaten-${r.version.slice(0, 7)}.json`; a.click(); URL.revokeObjectURL(a.href)
 }
-export default function Regeln({ korr, setKorr, regeln, status, laden, entfernen, ausDatei, heldName, gruppe, setGruppe, zugang, setZugang, gEintraege, gSync, regelnAlle }: R) {
-  const [q, setQ] = useState('')
+export default function Regeln({ korr, setKorr, regeln, status, laden, entfernen, ausDatei, heldName, gruppe, setGruppe, zugang, setZugang, gEintraege, gSync, regelnAlle, suche = '' }: R) {
+  const [q, setQ] = useState(suche)
   const [fehler, setFehler] = useState('')
   const lq = q.trim().toLowerCase()
   const z = regeln?.zauber.filter(x => !lq || x.name.toLowerCase().includes(lq)).slice(0, 40) ?? []

@@ -24,6 +24,8 @@ import { gruppeZuKorrekturen, holeEintraege, kombiniere, ladeZugang, speichereZu
 import Sel from './tabs/Sel'
 import Designwahl from './tabs/Designwahl'
 import { useSchmal } from './tabs/Klapp'
+import SucheFeld, { zeige } from './tabs/Suche'
+import type { Treffer } from './lib/suche'
 import ExcelWahl from './tabs/ExcelWahl'
 import SicherungKarte from './tabs/SicherungKarte'
 import { useOnlineSicherung } from './tabs/useOnlineSicherung'
@@ -254,6 +256,10 @@ export default function App() {
     speichereHeld(LS, id, stand); wechselZu(id, false)
     setVorUpdate(vorher && { id, stand: vorher }); setHinweise(h); setExcel(null); setVerwalten(false); setTab('Bogen'); window.scrollTo({ top: 0 })
   }
+  // Suche: Sprung zur Fundstelle (der Schlüssel setzt Filter im Reiter zurück)
+  const [sprung, setSprung] = useState<{ n: number; t: Treffer } | null>(null)
+  const springe = (t: Treffer) => { setVerwalten(false); setTab(t.tab as Tab); setSprung(x => ({ n: (x?.n ?? 0) + 1, t })) }
+  useEffect(() => { if (sprung) zeige(sprung.t) }, [sprung])
   const laden_ = async (f?: File) => {
     if (!f) return
     try {
@@ -306,6 +312,7 @@ export default function App() {
           : <h1>{s.held.name}</h1>}
         <span style={{ flex: 1 }} />
         <span className="ap" title="Freie Abenteuerpunkte">AP frei <b>{s.apFrei}</b></span>
+        <SucheFeld s={s} regeln={regelnAlle} onSprung={springe} />
         <button className="menue-knopf" aria-expanded={menue} onClick={() => setMenue(m => !m)}>☰ Menü</button>
         <div className={'kopf-menue' + (menue || tour ? ' offen' : '')} onClick={() => setMenue(false)}>
         <button data-tour="helden" className={verwalten ? 'on' : ''} onClick={() => setVerwalten(v => !v)} title="Helden verwalten und hinzufügen">Helden ({index.helden.length})</button>
@@ -344,7 +351,7 @@ export default function App() {
         {dateiFehler && <p className="bad">{dateiFehler}</p>}
         {((sichOffen && (!schmal || tab === 'Bogen')) || sich.z.status === 'konflikt' || sich.z.status === 'neuer') && <SicherungKarte s={s} hook={sich} zugang={zugang} ladeAlsNeuen={ladeAlsNeuen} schliessen={() => setSichOffen(false)} />}
         {edit && <div className="card row hinweis"><b>Bearbeiten-Modus</b><span>Werte frei eintragen, ohne AP-Kosten.</span><span style={{ flex: 1 }} /><button onClick={() => setEdit(false)}>Fertig</button></div>}
-        <Fragment key={aktivId}>
+        <Fragment key={`${aktivId}:${sprung?.n ?? 0}`}>
         {tab === 'Bogen' && <Bogen s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Talente' && <Talente s={s} setS={upd} edit={edit} />}
         {tab === 'Zauber' && <Zauber s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
@@ -352,7 +359,7 @@ export default function App() {
         {tab === 'Steigern' && <Steigern s={s} setS={upd} edit={edit} regeln={regelnAlle} />}
         {tab === 'Begleiter' && <BegleiterTab s={s} setS={upd} edit={edit} />}
         {tab === 'Würfler' && <Wuerfler s={s} />}
-        {tab === 'Regeln' && <Regeln regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} heldName={s?.held.name ?? null} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} gEintraege={gEintraege} gSync={gSync} regelnAlle={regelnAlle} />}
+        {tab === 'Regeln' && <Regeln suche={sprung?.t.regel ? sprung.t.name : ''} regeln={regeln} korr={korr} setKorr={async k => { await korrekturenSpeichern(k); setKorr(k) }} status={regelnStatus} laden={() => regelnAktualisieren(false)} entfernen={async () => { await regelnSpeichern(null); setRegeln(null) }} ausDatei={async r => { await regelnSpeichern(r); setRegeln(r) }} heldName={s?.held.name ?? null} gruppe={gruppe} setGruppe={setGruppe} zugang={zugang} setZugang={z => { speichereZugang(z); setZugang(z) }} gEintraege={gEintraege} gSync={gSync} regelnAlle={regelnAlle} />}
         </Fragment>
         <Designwahl />
       </main>
