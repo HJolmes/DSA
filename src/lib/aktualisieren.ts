@@ -64,8 +64,8 @@ export function aktualisiere(alt: Spielstand, neu: Spielstand, opt: Aktualisiere
         if (n.held.sf.some(x => gleich(x, name)) || !a.sf.includes(name)) { imBogen.push(name); continue }
         n = { ...n, held: { ...n.held, sf: [...n.held.sf, name] } }; uebernommen.push(e); ap += e.ap; continue
       }
-      if (e.art === 'zauberneu' || e.art === 'talentneu') {
-        const f = e.art === 'zauberneu' ? 'zauber' : 'talente', x = (a[f] as { name: string }[]).find(y => y.name === name)
+      if (e.art === 'zauberneu' || e.art === 'talentneu' || e.art === 'kampfneu') {
+        const f = e.art === 'zauberneu' ? 'zauber' : e.art === 'kampfneu' ? 'kampftalente' : 'talente', x = (a[f] as { name: string }[]).find(y => y.name === name)
         if (!x || (n.held[f] as { name: string }[]).some(y => gleich(y.name, name))) { imBogen.push(name); continue }
         const start = f === 'zauber' ? { ...x, zfw: 0 } : { ...x, taw: 0 }
         n = { ...n, held: { ...n.held, [f]: [...(n.held[f] as object[]), start] } }; uebernommen.push(e); ap += e.ap; continue

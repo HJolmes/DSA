@@ -11,6 +11,9 @@ import { abgeleitet, normProbe } from '../lib/calc'
 import { patch, type P } from './props'
 import { useKlapp } from './Klapp'
 import Sel, { norm } from './Sel'
+import SfKauf from './SfKauf'
+import NeuLernen, { neuTreffer } from './NeuLernen'
+import { sfAngebot, hatSf } from '../lib/sfliste'
 
 const key = (a: PostenArt, n: string) => `${a}:${n}`
 const WARN = <span className="pill" title="Aus Excel-Blatt/Vault, nicht aus deinem Buch bestätigt">⚠ abgleichen</span>
@@ -18,10 +21,11 @@ function herunterladen(name: string, inhalt: string, typ: string) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([inhalt], { type: typ })); a.download = name; a.click(); URL.revokeObjectURL(a.href)
 }
 
-export default function Steigern({ s, setS, regeln }: P) {
+const EXTRA = ['Sonderfertigkeiten', 'Neu lernen']
+export default function Steigern({ s, setS, regeln, start = '' }: P & { start?: string }) {
   const h = s.held, kl = useKlapp()
   const [ziele, setZiele] = useState<Record<string, number>>({})
-  const [suche, setSuche] = useState(''), [grp, setGrp] = useState('Eigenschaften')
+  const [suche, setSuche] = useState(start), [grp, setGrp] = useState('Eigenschaften')
   const [akt, setAkt] = useState(''), [aktSE, setAktSE] = useState(false)
   const [apAdd, setApAdd] = useState(0)
   const [begForm, setBegForm] = useState({ was: 'begabung' as 'begabung' | 'unfaehig', typ: 'talente', name: '' })
@@ -74,6 +78,10 @@ export default function Steigern({ s, setS, regeln }: P) {
   const sichtbar = sq ? zeilen.filter(z => norm(z.titel).includes(sq) || norm(z.gruppe).includes(sq)) : grp ? zeilen.filter(z => z.gruppe === grp) : zeilen
   const alleGruppen = [...new Set(zeilen.map(z => z.gruppe))]
   const gruppen = [...new Set(sichtbar.map(z => z.gruppe))]
+  const angebot = useMemo(() => sfAngebot(h, regeln), [h, regeln])
+  const sfHat = sq ? h.sf.filter(x => norm(x).includes(sq)) : h.sf
+  const sfNeu = sq.length >= 2 ? angebot.filter(x => norm(x.name).includes(sq) && !hatSf(h, x.name)).length : 0
+  const neu = sq.length >= 2 ? neuTreffer(s, regeln, sq) : 0
   const log = mitIds(s.log).slice().reverse()
   const nl = s.log.length ? s.log.reduce((a, e) => a + e.ap, 0) : 0
 
@@ -113,15 +121,19 @@ export default function Steigern({ s, setS, regeln }: P) {
           <button disabled={!s.log.length} onClick={() => setS(zuruecknehmenLetzte)}>↶ Letzte Steigerung zurück</button>
         </div>
         <div className="row werkzeug" style={{ marginTop: 8 }}>
-          <input type="search" aria-label="Posten suchen" placeholder="Suchen: Talent, Zauber, Kampftalent …" value={suche} onChange={e => setSuche(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
+          <input type="search" aria-label="Posten suchen" placeholder="Suchen: Talent, Zauber, Sonderfertigkeit …" value={suche} onChange={e => setSuche(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
           {suche && <button onClick={() => setSuche('')}>✕ Suche löschen</button>}
-          {sq && <span className="mut">{sichtbar.length} von {zeilen.length} Posten{geplant.some(x => !sichtbar.includes(x.z)) && ' (geplante Ziele außerhalb der Suche zählen weiter)'}</span>}
+          {sq && <span className="mut">{sichtbar.length + sfHat.length} vorhanden, {sfNeu + neu} zum Lernen{geplant.some(x => !sichtbar.includes(x.z)) && ' (geplante Ziele außerhalb der Suche zählen weiter)'}</span>}
         </div>
-        <div className="chips" role="group" aria-label="Bereich wählen">{[...alleGruppen, ''].map(g => <button key={g} className={!sq && grp === g ? 'on' : ''} aria-pressed={!sq && grp === g} onClick={() => { setGrp(g); setSuche('') }}>{g || 'Alle'}</button>)}</div>
+        <div className="chips" role="group" aria-label="Bereich wählen">{[...alleGruppen, ...EXTRA, ''].map(g => <button key={g} className={!sq && grp === g ? 'on' : ''} aria-pressed={!sq && grp === g} onClick={() => { setGrp(g); setSuche('') }}>{g || 'Alle'}</button>)}</div>
         <details><summary className="mut">Regeln und Quellen</summary><p className="mut">Lernmethode gilt für Talente, Sprachen, Kampftalente und Zauber, nicht für Eigenschaften und Zukäufe. Aus dem Excel-Blatt bestätigt: Steigerungstabelle, Zukauf-Spalten (LeP H, AuP E, AsP G, MR H) und Höchstwerte, Aktivierung = Faktor × 5. {WARN} Alles andere (Lehrmeister, Selbststudium, Begabung, Unfähigkeit, SE, Zeitaufwand) stammt aus der Vault: bitte mit deinem Buch abgleichen. Zeit: 1 ZE pro AP (Zauber ½), höchstens {4} ZE pro Tag, nur zur Information.</p></details>
       </div>
 
-      {sq && !gruppen.length && <div className="card mut">Keine Treffer für „{suche}“.</div>}
+      {(sq ? sfHat.length + sfNeu > 0 : grp === 'Sonderfertigkeiten') && <div className="card"><h2>Sonderfertigkeiten</h2>
+        {sfHat.length > 0 && <p><b>Schon gelernt:</b> {sfHat.map(x => <span className="pill" key={x}>✓ {x}</span>)}</p>}
+        <SfKauf s={s} setS={setS} regeln={regeln} suche={sq ? suche : undefined} /></div>}
+      {(sq ? neu > 0 : grp === 'Neu lernen') && <NeuLernen s={s} setS={setS} regeln={regeln} sq={sq} />}
+      {sq && !gruppen.length && !sfHat.length && !sfNeu && !neu && <div className="card mut">Keine Treffer für „{suche}“.</div>}
       {gruppen.map(g => (
         <div className="card" key={g}><h2>{g}{['Eigenschaften', 'Zukäufe'].includes(g) ? '' : <> {WARN}</>}</h2>
           <table className="karten"><thead><tr><th>Wert</th><th className="n">Aktuell</th><th className="n">Max</th><th>Spalte</th><th className="n">+1 kostet</th><th title="Spezielle Erfahrung">SE</th><th className="n">Ziel</th><th className="n">Kosten</th><th className="n">ZE</th><th /></tr></thead><tbody>

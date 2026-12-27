@@ -2,6 +2,7 @@ import { ATTRS, type Attr, type Held, type Kampftalent, type Spielstand, type Sk
 import { key, leseWorkbook, type Cells, type Formeln } from './xlsx'
 import { SKT_COLS } from './skt'
 import { leseAusruestung, leseFernwaffen, leseKenntnisse, leseLiturgien, leseRituale, leseRuestung, leseSchilde, leseSf, leseWaffenlos, leseWeiteres } from './heldenblattmehr'
+import { leseSfListe } from './sfliste'
 import { trenneFormelwerte } from './formelwerte'
 import { effBeStd, fkWert } from './calc'
 import { STANDARD_KAMPFTALENTE } from './standard'
@@ -183,6 +184,7 @@ export function ausHeldenblatt(buf: ArrayBuffer | Uint8Array): ImportErgebnis {
   { const l = zz.get(key(28, 288)); if (werte.AsP > 0 && (l === 'KL' || l === 'IN')) held.leiteigenschaft = l }
   opt('karmaenergie', num(hb.get(key(11, 32)))); opt('geschwindigkeit', num(hb.get(key(2, 39))))
   held.fernwaffen?.forEach((w, i) => { const blatt = txt(kw, 18, fkZeilen[i]), t = fkWert(held, w, effBeStd(held)); if (blatt && num(blatt) !== t) hinweise.push(`${w.name}: Der Bogen nennt FK ${blatt}, das Tool rechnet ${t}. Bitte prüfen.`) })
+  opt('sfListe', leseSfListe(sfSheet, ta, namen.SF_ALLE))
   const getrennt = trenneFormelwerte(held, wb, formeln, namen)
   hinweise.push(...getrennt.hinweise)
   const guthaben = num(hb.get(key(6, 42)))

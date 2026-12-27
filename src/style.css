@@ -154,3 +154,5 @@ table:not(.karten) tr:has(>td.kern .anp)>td{padding-left:3px;padding-right:3px}t
 .treffer{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none;padding:9px 4px}
 .treffer small{display:block;color:var(--mut)}.treffer strong{font-size:1.15em;text-align:right;max-width:40%}
 [data-fund]{outline:3px solid var(--acc);outline-offset:1px;border-radius:4px;background:color-mix(in srgb,var(--acc) 18%,transparent)!important}
+/* Zeile „Neu lernen“: Name | Preis | Knopf */
+.sfzeile{display:grid;grid-template-columns:1fr auto 8.5em;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
