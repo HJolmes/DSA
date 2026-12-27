@@ -1,5 +1,5 @@
 import Anp, { HeldAnp } from './Anp'
-import { abgeleitet, beAbzug, effBe as effBeVon, effBeStd, eig, mitAnp, wert, maxWert, schrittKosten } from '../lib/calc'
+import { abgeleitet, beNahkampf, talentWert, effBe as effBeVon, effBeStd, eig, mitAnp, wert, maxWert, schrittKosten } from '../lib/calc'
 import { STANDARD_KAMPFTALENTE } from '../lib/standard'
 import { plan, steigereEins } from '../lib/steigerung'
 import { Fragment, useState } from 'react'
@@ -17,7 +17,7 @@ export default function Kampf({ s, setS, edit }: P) {
   const h = s.held, a = abgeleitet(h), kl = useKlapp(), schmal = useSchmal()
   const [alleKt, setAlleKt] = useState(false)
   // Handy: ungelernte Kampftalente ausblenden, bis man sie braucht
-  const ktSichtbar = !schmal || edit || alleKt ? h.kampftalente : h.kampftalente.filter(k => k.taw > 0 || h.waffen.some(w => w.talent === k.name) || !!h.fernwaffen?.some(w => w.talent === k.name))
+  const ktSichtbar = !schmal || edit || alleKt ? h.kampftalente : h.kampftalente.filter(k => talentWert(h, k) > 0 || h.waffen.some(w => w.talent === k.name) || !!h.fernwaffen?.some(w => w.talent === k.name))
   const effBe = effBeVon(h), wu = 2 * s.status.wunden, rs = wert(h, 'R:RS', h.ruestung.rs)
   const [neu, setNeu] = useState('')
   const [schaden, setSchaden] = useState<(SchadenQuelle & { i: number }) | null>(null)
@@ -38,8 +38,8 @@ export default function Kampf({ s, setS, edit }: P) {
         {!!h.waffen.length && <table className="karten"><thead><tr><th>Waffe</th><th>Talent</th><th>TP</th><th>DK</th><th className="n">AT</th><th className="n">PA</th><th>WM</th><th>TP/KK</th><th />{edit && <th />}</tr></thead><tbody>
           {h.waffen.map((w, i) => {
             const k = h.kampftalente.find(x => x.name === w.talent)
-            const atStd = k ? a.ATB + (k.atPlus ?? 0) - beAbzug(k.be, effBe) + w.wmAt : null
-            const paStd = k ? a.PAB + (k.taw - (k.atPlus ?? 0)) - beAbzug(k.be, effBe) + w.wmPa : null
+            const atStd = k ? a.ATB + (k.atPlus ?? 0) - beNahkampf(k.be, effBe).at + w.wmAt : null
+            const paStd = k ? a.PAB + (talentWert(h, k) - (k.atPlus ?? 0)) - beNahkampf(k.be, effBe).pa + w.wmPa : null
             const eff = (std: number | null, x: 'at' | 'pa') => std === null && w.anp?.[x]?.fest === undefined ? null : mitAnp(w.anp?.[x], std ?? 0) - wu
             const at = eff(atStd, 'at'), pa = eff(paStd, 'pa'), tpB = mitAnp(w.anp?.tp, 0)
             const feld = (x: 'at' | 'pa' | 'tp', std: number, name: string, knopf?: boolean) => <Anp name={`${w.name}: ${name}`} std={std} abzug={x === 'tp' ? 0 : wu} a={w.anp?.[x]} edit={edit} nurKnopf={knopf} setze={v => upW(i, { anp: { ...w.anp, [x]: v } })} />
@@ -68,15 +68,15 @@ export default function Kampf({ s, setS, edit }: P) {
           <Sel value={w.talent} onChange={e => upW(i, { talent: e.target.value })}>{h.kampftalente.map(k => <option key={k.name}>{k.name}</option>)}</Sel>
           <input style={{ width: 110 }} value={w.tp} onChange={e => upW(i, { tp: e.target.value })} />
           <input style={{ width: 50 }} value={w.dk} onChange={e => upW(i, { dk: e.target.value })} /></div>)}
-        <Hilfe>AT/PA = Basis + Verteilung des TaW − eBE + Waffenmodifikator. ⚔ würfelt den Schaden.</Hilfe></div>
+        <Hilfe>AT/PA = Basis + Verteilung des TaW − halbe eBE (AT abgerundet, PA gerundet) + Waffenmodifikator. ⚔ würfelt den Schaden.</Hilfe></div>
       <Fernkampf s={s} setS={setS} edit={edit} />
       <Karte titel="Kampftalente" info={`${ktSichtbar.length} von ${h.kampftalente.length}`}>
         <table className="karten"><thead><tr><th>Talent</th><th>SKT</th><th>BE</th><th className="n">TaW</th><th className="n">AT+</th><th className="n">PA+</th><th className="n">AP</th><th /></tr></thead><tbody>
           {ktSichtbar.map(k => {
-            const pl = plan(s, 'kampf', k.name, k.taw + 1), kost = pl.fehler ? NaN : pl.summe, at = k.atPlus ?? 0
-            return <tr key={k.name} {...kl.zeile(k.name)}><td className="titel">{kl.titel(k.name, k.name)}</td><td data-l="SKT"><span title={pl.schritte[0]?.teile?.join(' · ') ?? ''}>{pl.schritte[0]?.spalte ?? k.skt}{pl.info?.begabt && ' ★'}{pl.info?.unfaehig && ' ✗'}</span></td><td className="mut" data-l="BE">{k.be}</td><td className="n big kern" data-l="TaW">{edit ? <input type="number" value={k.taw} onChange={e => patch(setS, { kampftalente: h.kampftalente.map(y => y.name === k.name ? { ...y, taw: Number(e.target.value) } : y) })} /> : k.taw}</td>
-              <td className="n" data-l="AT+">{FERN.has(k.name) ? <span className="mut" title="Fernkampf: der ganze TaW zählt für FK">FK</span> : <input type="number" aria-label={`${k.name}: AT-Anteil`} value={at} min={Math.min(0, at)} max={Math.max(k.taw, at)} onChange={e => setAt(k.name, Math.min(Math.max(k.taw, at), Math.max(Math.min(0, at), Number(e.target.value))))} />}</td>
-              <td className="n" data-l="PA+">{FERN.has(k.name) ? '–' : k.taw - at}</td><td className="n" data-l="AP">{Number.isNaN(kost) ? '–' : kost}</td>
+            const pl = plan(s, 'kampf', k.name, k.taw + 1), kost = pl.fehler ? NaN : pl.summe, at = k.atPlus ?? 0, taw = talentWert(h, k)
+            return <tr key={k.name} {...kl.zeile(k.name)}><td className="titel">{kl.titel(k.name, k.name)}</td><td data-l="SKT"><span title={pl.schritte[0]?.teile?.join(' · ') ?? ''}>{pl.schritte[0]?.spalte ?? k.skt}{pl.info?.begabt && ' ★'}{pl.info?.unfaehig && ' ✗'}</span></td><td className="mut" data-l="BE">{k.be}</td><td className="n big kern" data-l="TaW">{edit ? <input type="number" value={k.taw} onChange={e => patch(setS, { kampftalente: h.kampftalente.map(y => y.name === k.name ? { ...y, taw: Number(e.target.value) } : y) })} /> : null}<HeldAnp s={s} setS={setS} edit={edit} nurKnopf k={'T:' + k.name} name={k.name} std={k.taw} /></td>
+              <td className="n" data-l="AT+">{FERN.has(k.name) ? <span className="mut" title="Fernkampf: der ganze TaW zählt für FK">FK</span> : <input type="number" aria-label={`${k.name}: AT-Anteil`} value={at} min={Math.min(0, at)} max={Math.max(taw, at)} onChange={e => setAt(k.name, Math.min(Math.max(taw, at), Math.max(Math.min(0, at), Number(e.target.value))))} />}</td>
+              <td className="n" data-l="PA+">{FERN.has(k.name) ? '–' : taw - at}</td><td className="n" data-l="AP">{Number.isNaN(kost) ? '–' : kost}</td>
               <td className="akt unten"><button aria-label={`${k.name} steigern`} title={pl.fehler ?? (kost > s.apFrei ? `Zu wenig AP (${kost} nötig)` : `Für ${kost} AP steigern`)} disabled={edit || !!pl.fehler || kost > s.apFrei} onClick={() => setS(x => steigereEins(x, 'kampf', k.name) ?? x)}>+1<span className="nurm"> steigern{!Number.isNaN(kost) && ` · ${kost} AP`}</span></button></td></tr>
           })}
         </tbody></table>

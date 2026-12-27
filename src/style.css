@@ -101,6 +101,8 @@ input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
 .karten td{border:0;padding:0;text-align:left}.karten td:empty{display:none}
 .karten td[data-l]::before{content:attr(data-l) " ";font-size:12px;font-weight:400;color:var(--mut)}
 .karten td.titel{flex:1 0 100%;font-weight:600}.karten td.akt{margin-left:auto}.karten td.kern+td.unten{width:auto;margin-left:-8px}.karten td.inl{flex:1 0 100%}
+/* Tablet: Würfel, +1, Schaden und Info bleiben zusammen, rechts neben dem Namen */
+.karten tr:has(>td.akt.kern)>td{order:3}.karten tr:has(>td.akt.kern)>td.titel{order:0;flex:1 1 0;min-width:0}.karten tr:has(>td.akt.kern)>td.akt{order:1}.karten tr:has(>td.akt.kern)::after{content:"";order:2;flex:0 0 100%;height:0}
 .karten .big{font-size:17px}
 }
 @media (max-width:600px){
@@ -132,3 +134,7 @@ header{top:var(--oben,0)}
 .anp-dialog::backdrop{background:rgba(0,0,0,.45)}
 .anp-dialog h2{margin-top:0}.anp-dialog label{display:block;margin:8px 0}.anp-dialog label input{display:block;width:100%;box-sizing:border-box;margin-top:2px;text-align:left}
 .boni{list-style:none;padding:0;margin:0}.boni li{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0}
+td.kern:has(>input):has(.anp){white-space:nowrap}td.kern:has(.anp)>input[type=number]{width:52px}
+table:not(.karten) tr:has(>td.kern .anp)>td{padding-left:3px;padding-right:3px}table:not(.karten) tr:has(>td.kern .anp) input[type=number]{width:40px;padding:2px}table:not(.karten) td.kern .anp{padding:4px 5px}
+.boni-excel>summary{cursor:pointer;padding:6px 0}
+.grid td>input:not([type]),.grid td>input[type=text]{width:100%;min-width:0}

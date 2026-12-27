@@ -82,14 +82,14 @@ export function leseKenntnisse(lit: Cells, zau: Cells): Kenntnis[] {
   return l
 }
 
-/** Von Hand überschriebene Zellen: Spalte B der Blätter „Talente“ (Startwert) und „SF“ (gegeben) enthält sonst Formeln. Solche Werte zählt der Bogen nicht als bezahlt. */
-export function ueberschrieben(c: Cells, f: Set<string> | undefined, bis: number): string[] {
-  const l: string[] = []
+/** Von Hand überschriebene Zellen als [Name, Zeile]: Spalte B der Blätter „Talente“ (Startwert) und „SF“ (gegeben) enthält sonst Formeln. Solche Werte zählt der Bogen nicht als bezahlt. */
+export function ueberschrieben(c: Cells, f: { has(k: string): boolean } | undefined, bis: number): [string, number][] {
+  const l: [string, number][] = []
   let mit = 0
   for (let r = 14; r <= bis; r++) {
     const k = key(2, r), n = z(c, 'A', r)
     if (f?.has(k)) mit++
-    else if (n && /^(x|-?\d+)$/i.test(z(c, 'B', r)) && z(c, 'B', r) !== '0') l.push(n)
+    else if (n && /^(x|-?\d+)$/i.test(z(c, 'B', r)) && z(c, 'B', r) !== '0') l.push([n, r])
   }
   return mit > l.length ? l : [] // ohne Formeln (z. B. als Werte gespeichert) keine Aussage möglich
 }

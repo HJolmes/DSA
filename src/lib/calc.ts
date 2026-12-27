@@ -8,6 +8,8 @@ export const mitAnp = (a: Anpassung | undefined, std: number): number => (a?.fes
 export const wert = (h: Held, k: string, std: number): number => mitAnp(h.anpassungen?.[k], std)
 /** Eigenschaft für Proben und TP/KK, mit Bonus. Steigerung, Höchstwerte und Grundwerte (LeP, AT-Basis …) rechnen mit dem gekauften Wert. */
 export const eig = (h: Held, a: Attr): number => wert(h, 'E:' + a, attr(h, a))
+/** TaW mit Bonus (Talente und Kampftalente). */
+export const talentWert = (h: Held, t: { name: string; taw: number }): number => wert(h, 'T:' + t.name, t.taw)
 /** Behinderung nach Rüstungsgewöhnung. */
 export const effBeStd = (h: Held): number => Math.max(0, h.ruestung.be - h.ruestung.gewoehnung)
 export const effBe = (h: Held): number => Math.max(0, wert(h, 'R:BE', effBeStd(h)))
@@ -69,8 +71,11 @@ export function beAbzug(expr: string | null | undefined, be: number): number {
 /** Fernkampfwert wie im Excel-Bogen: FK-Basis + TaW − eBE, +2 mit passender Waffenspezialisierung (ohne Wunden und Entfernung). */
 export function fkWert(h: Held, w: Fernwaffe, be: number): number {
   const k = h.kampftalente.find(x => x.name === w.talent)
-  return abgeleitet(h).FKB + (k?.taw ?? 0) - beAbzug(w.be || k?.be, be) + (w.spez ? 2 : 0)
+  return abgeleitet(h).FKB + (k ? talentWert(h, k) : 0) - beAbzug(w.be || k?.be, be) + (w.spez ? 2 : 0)
 }
+
+/** Nahkampf: Der Bogen verteilt die eBE je zur Hälfte auf AT (abgerundet) und PA (kaufmännisch gerundet). */
+export const beNahkampf = (expr: string | null | undefined, be: number) => { const e = beAbzug(expr, be); return { at: Math.floor(e / 2), pa: Math.round(e / 2) } }
 
 /** Kosten für die Steigerung auf `ziel` (pro Schritt) laut Steigerungstabelle. */
 export function schrittKosten(col: SktCol, ziel: number): number {

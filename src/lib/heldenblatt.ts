@@ -1,7 +1,8 @@
 import { ATTRS, type Attr, type Held, type Kampftalent, type Spielstand, type SktCol, type Talent, type Zauber } from './types'
-import { key, leseWorkbook, type Cells } from './xlsx'
+import { key, leseWorkbook, type Cells, type Formeln } from './xlsx'
 import { SKT_COLS } from './skt'
-import { leseAusruestung, leseFernwaffen, leseKenntnisse, leseLiturgien, leseRituale, leseRuestung, leseSchilde, leseSf, leseWaffenlos, leseWeiteres, ueberschrieben } from './heldenblattmehr'
+import { leseAusruestung, leseFernwaffen, leseKenntnisse, leseLiturgien, leseRituale, leseRuestung, leseSchilde, leseSf, leseWaffenlos, leseWeiteres } from './heldenblattmehr'
+import { trenneFormelwerte } from './formelwerte'
 import { effBeStd, fkWert } from './calc'
 import { STANDARD_KAMPFTALENTE } from './standard'
 import { leseBegleiter, leseVertrauter } from './begleiterimport'
@@ -19,8 +20,8 @@ export interface ImportErgebnis { stand: Spielstand; hinweise: string[] }
 
 /** Liest ein Excel-Heldenblatt (heldenblatt.ch, DSA 4.1, Version 3.9x) in einen Spielstand. */
 export function ausHeldenblatt(buf: ArrayBuffer | Uint8Array): ImportErgebnis {
-  const formeln: Record<string, Set<string>> = {}
-  const wb = leseWorkbook(buf, formeln)
+  const formeln: Formeln = {}, namen: Record<string, string> = {}
+  const wb = leseWorkbook(buf, formeln, namen)
   const need = ['Heldenbogen', 'Talentwerte', 'Kampfwerte', 'Tabellen_Andere']
   const fehlt = need.filter(n => !wb[n])
   if (fehlt.length) throw new Error(`Das ist kein Excel-Heldenblatt von heldenblatt.ch (Blätter fehlen: ${fehlt.join(', ')})`)
@@ -181,17 +182,15 @@ export function ausHeldenblatt(buf: ArrayBuffer | Uint8Array): ImportErgebnis {
   opt('herkunft', [12, 13, 14, 15, 16, 17].map(r => txt(hb, 10, r)).filter(Boolean).join(' '))
   opt('karmaenergie', num(hb.get(key(11, 32)))); opt('geschwindigkeit', num(hb.get(key(2, 39))))
   held.fernwaffen?.forEach((w, i) => { const blatt = txt(kw, 18, fkZeilen[i]), t = fkWert(held, w, effBeStd(held)); if (blatt && num(blatt) !== t) hinweise.push(`${w.name}: Der Bogen nennt FK ${blatt}, das Tool rechnet ${t}. Bitte prüfen.`) })
-  const eigNamen = (b: Cells, f: Set<string> | undefined, col: number, r0: number) => { const l = ATTRS.filter((_, i) => b.has(key(col, r0 + i)) && !f?.has(key(col, r0 + i))); return l.length < 8 ? l : [] }
-  const uE = [...new Set([...eigNamen(wb.Generierung ?? new Map(), formeln.Generierung, 7, 14), ...eigNamen(wb.Eigenschaften ?? new Map(), formeln.Eigenschaften, 2, 20)])]
-  const uT = ueberschrieben(wb.Talente ?? new Map(), formeln.Talente, 157), uS = ueberschrieben(sfSheet, formeln.SF, 130)
-  if (uE.length || uT.length || uS.length) hinweise.push(`Im Excel-Bogen sind Formeln von Hand überschrieben (${[uE.length && `Eigenschaften: ${uE.join(', ')}`, uT.length && `Startwerte: ${uT.join(', ')}`, uS.length && `Sonderfertigkeiten: ${uS.join(', ')}`].filter(Boolean).join('; ')}). Das Tool übernimmt die eingetragenen Werte, aber der Bogen hat dafür keine AP abgezogen. Das AP-Guthaben bitte prüfen (Reiter „Steigern“ → AP-Konto korrigieren).`)
+  const getrennt = trenneFormelwerte(held, wb, formeln, namen)
+  hinweise.push(...getrennt.hinweise)
   const guthaben = num(hb.get(key(6, 42)))
   if (guthaben < 0) hinweise.push(`Der Bogen weist ein AP-Guthaben von ${guthaben} aus; im Tool steht es auf 0.`)
   if (!held.name) throw new Error('Heldenname nicht gefunden – ist das Blatt ausgefüllt?')
   return {
     hinweise,
     stand: {
-      version: 1, held, apFrei: Math.max(0, guthaben), apAusgegeben: 0, log: [],
+      version: 1, held: getrennt.held, apFrei: Math.max(0, guthaben), apAusgegeben: 0, log: [],
       status: { lep: werte.LeP, aup: werte.AuP, asp: werte.AsP, wunden: 0, ...(held.karmaenergie ? { kap: held.karmaenergie } : {}) },
     },
   }

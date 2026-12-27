@@ -27,7 +27,7 @@ describe('Heldenblatt: übrige Bereiche', () => {
   })
   it('meldet überschriebene Startwerte', () => {
     const t = blatt({ A14: 'Armbrust', B14: '0', A18: 'Bogen', B18: '12', A19: 'Diskus', A20: 'Dolche', B20: '4' })
-    expect(ueberschrieben(t, new Set([key(2, 14), key(2, 19), key(2, 20)]), 40)).toEqual(['Bogen'])
+    expect(ueberschrieben(t, new Set([key(2, 14), key(2, 19), key(2, 20)]), 40)).toEqual([['Bogen', 18]])
     expect(ueberschrieben(t, undefined, 40)).toEqual([])
   })
   it('überspringt Zwischentitel und Kostentabelle bei Liturgien', () => {
